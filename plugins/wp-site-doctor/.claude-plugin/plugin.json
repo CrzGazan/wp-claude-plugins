@@ -1,0 +1,11 @@
+{
+  "name": "wp-site-doctor",
+  "version": "0.1.0",
+  "description": "Free health check for your WordPress site, in plain English.",
+  "author": {
+    "name": "Ashot S.",
+    "url": "https://www.linkedin.com/in/ashot-sanamyan-b44a92281"
+  },
+  "license": "GPL-2.0-or-later",
+  "keywords": ["wordpress", "site health", "security", "seo", "speed"]
+}

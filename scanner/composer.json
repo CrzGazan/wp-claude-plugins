@@ -1,0 +1,21 @@
+{
+    "name": "vecto/wp-site-doctor-scanner",
+    "description": "WP Site Doctor scanner",
+    "type": "project",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.2",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-openssl": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10"
+    },
+    "autoload": {
+        "psr-4": { "SiteDoctor\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "SiteDoctor\\Tests\\": "tests/" }
+    }
+}

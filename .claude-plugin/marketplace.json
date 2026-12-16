@@ -1,0 +1,14 @@
+{
+  "name": "ashot-wp-plugins",
+  "description": "Free WordPress plugins and tools by Ashot S.",
+  "owner": {
+    "name": "Ashot S."
+  },
+  "plugins": [
+    {
+      "name": "wp-site-doctor",
+      "source": "./plugins/wp-site-doctor",
+      "description": "Free health check for your WordPress site, in plain English."
+    }
+  ]
+}

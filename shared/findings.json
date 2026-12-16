@@ -1,0 +1,290 @@
+[
+  {
+    "id": "ssl_missing",
+    "area": "security",
+    "severity": "red",
+    "title": "Your site has no secure connection (HTTPS)",
+    "meaning": "Visitors' browsers may warn that your site is not safe. Passwords and forms are sent in the open.",
+    "fix": "Ask your host to turn on a free SSL certificate. Most hosts have a one-click option."
+  },
+  {
+    "id": "ssl_expired",
+    "area": "security",
+    "severity": "red",
+    "title": "Your security certificate has expired",
+    "meaning": "Browsers show a big warning page, so most visitors will leave. Your site looks unsafe right now.",
+    "fix": "Ask your host to renew the SSL certificate today. Most hosts can do this in a few minutes."
+  },
+  {
+    "id": "ssl_invalid",
+    "area": "security",
+    "severity": "red",
+    "title": "Your security certificate is not valid",
+    "meaning": "The certificate does not match your site address, or it was not made by a trusted company. Browsers show a big warning page, so most visitors will leave.",
+    "fix": "Ask your host to set up a free SSL certificate for this exact address. Most hosts have a one-click option."
+  },
+  {
+    "id": "ssl_expiring_soon",
+    "area": "security",
+    "severity": "yellow",
+    "title": "Your security certificate ends soon",
+    "meaning": "Your certificate runs out in less than 30 days. If it is not renewed, visitors will see a warning.",
+    "fix": "Check that auto-renew is on in your hosting panel. If it is not, ask your host to renew it."
+  },
+  {
+    "id": "hsts_missing",
+    "area": "security",
+    "severity": "yellow",
+    "title": "Secure connection is not forced for returning visitors",
+    "meaning": "Browsers are not told to always use the secure version of your site. This is a small gap, not an emergency.",
+    "fix": "Ask your developer to turn on the secure connection setting. Your host or a security plugin can often do this."
+  },
+  {
+    "id": "security_headers_missing",
+    "area": "security",
+    "severity": "yellow",
+    "title": "Some browser safety settings are missing",
+    "meaning": "Your site does not send a few extra safety hints that browsers like. This makes some attacks easier.",
+    "fix": "Ask your developer to add the standard security headers. A security plugin can also add them."
+  },
+  {
+    "id": "exposed_readme",
+    "area": "security",
+    "severity": "yellow",
+    "title": "A file shows your WordPress version",
+    "meaning": "A public file tells anyone which version of WordPress you run. Attackers use this to pick their targets.",
+    "fix": "Ask your developer or host to delete readme.html. It is safe to remove."
+  },
+  {
+    "id": "exposed_debug_log",
+    "area": "security",
+    "severity": "red",
+    "title": "Your error log can be read by anyone",
+    "meaning": "A private log file is open to the public. It can show file paths, errors and sometimes private data.",
+    "fix": "Ask your developer to delete debug.log and turn off debug logging. Do this soon."
+  },
+  {
+    "id": "exposed_config_backup",
+    "area": "security",
+    "severity": "red",
+    "title": "A backup of your settings file is public",
+    "meaning": "A copy of your wp-config file can be downloaded. It may contain your database password.",
+    "fix": "Ask your developer to remove the file now and change your database password."
+  },
+  {
+    "id": "exposed_git",
+    "area": "security",
+    "severity": "red",
+    "title": "Your site's code history is public",
+    "meaning": "The hidden .git folder can be read by anyone. It can leak your code and private keys.",
+    "fix": "Ask your developer to remove the .git folder from the live site or block access to it."
+  },
+  {
+    "id": "uploads_listing",
+    "area": "security",
+    "severity": "yellow",
+    "title": "Your uploads folder lists all its files",
+    "meaning": "Anyone can browse the list of files in your uploads folder. Private files may be easy to find.",
+    "fix": "Ask your host to turn off directory listing. Adding one line to .htaccess usually does it."
+  },
+  {
+    "id": "users_exposed_rest",
+    "area": "security",
+    "severity": "yellow",
+    "title": "Your user names can be read from a public address",
+    "meaning": "Anyone can see the login names of your users. It is a small risk, and it is easy to fix.",
+    "fix": "Ask your developer to hide the user list, or use a security plugin that does it."
+  },
+  {
+    "id": "users_exposed_author",
+    "area": "security",
+    "severity": "yellow",
+    "title": "Your user names show up in author links",
+    "meaning": "Visiting a simple address reveals the login name of your author. This helps attackers guess logins.",
+    "fix": "Use a security plugin to stop author links from showing login names."
+  },
+  {
+    "id": "xmlrpc_open",
+    "area": "security",
+    "severity": "yellow",
+    "title": "An old remote login door is open",
+    "meaning": "An old way to log in from outside is switched on. It is a small risk, and attackers sometimes use it to guess passwords.",
+    "fix": "Ask your developer to check if you need it and switch it off if not. Some tools, like Jetpack or the mobile app, use it."
+  },
+  {
+    "id": "wp_version_visible",
+    "area": "security",
+    "severity": "yellow",
+    "title": "Your WordPress version is shown in your page code",
+    "meaning": "Anyone can see which WordPress version you run. It is a small risk, and it is easy to fix.",
+    "fix": "Ask your developer to hide the version number. A security plugin can also do this."
+  },
+  {
+    "id": "wp_outdated_major",
+    "area": "updates",
+    "severity": "red",
+    "title": "WordPress is far behind the latest version",
+    "meaning": "Your site runs an old major version. It is missing security fixes and may be easy to hack.",
+    "fix": "Ask your developer to update WordPress. Big updates can break a site, so they should make a backup first."
+  },
+  {
+    "id": "wp_outdated_minor",
+    "area": "updates",
+    "severity": "yellow",
+    "title": "WordPress is one update behind",
+    "meaning": "A newer version is out. It is one release or a small patch ahead of yours. These updates often fix security bugs and are usually safe to install.",
+    "fix": "Make a backup, then update WordPress from Dashboard, then Updates."
+  },
+  {
+    "id": "slow_response",
+    "area": "speed",
+    "severity": "yellow",
+    "title": "Your site is slow to start loading",
+    "meaning": "Your server takes more than 1.5 seconds to answer. Visitors may leave before the page shows.",
+    "fix": "Turn on a caching plugin, then check again. Ask your host if it stays slow."
+  },
+  {
+    "id": "very_slow_response",
+    "area": "speed",
+    "severity": "red",
+    "title": "Your site is very slow to start loading",
+    "meaning": "Your server takes more than 3 seconds to answer. Many visitors will leave, and Google may rank you lower.",
+    "fix": "Ask your developer or host to look at this soon. A caching plugin or a better plan may help."
+  },
+  {
+    "id": "html_heavy",
+    "area": "speed",
+    "severity": "yellow",
+    "title": "Your home page is very large",
+    "meaning": "The page code is over 500 KB. Big pages load slower, most of all on phones.",
+    "fix": "Ask your developer to trim the page. Removing unused blocks and plugins often helps."
+  },
+  {
+    "id": "too_many_requests",
+    "area": "speed",
+    "severity": "yellow",
+    "title": "Your home page loads too many files",
+    "meaning": "The page pulls in more than 80 files such as scripts, styles and images. This slows it down.",
+    "fix": "Remove plugins you do not use. Ask your developer to combine and delay files."
+  },
+  {
+    "id": "images_large",
+    "area": "speed",
+    "severity": "yellow",
+    "title": "Some images on your home page are too big",
+    "meaning": "At least one image is over 500 KB. Large images slow the page and use up mobile data.",
+    "fix": "Compress images before you upload them, or use an image plugin to shrink them."
+  },
+  {
+    "id": "no_compression",
+    "area": "speed",
+    "severity": "yellow",
+    "title": "Your pages are not compressed",
+    "meaning": "Your server sends pages at full size. Compression can make them much smaller and faster.",
+    "fix": "Ask your host to turn on Gzip or Brotli. A caching plugin can often turn it on too."
+  },
+  {
+    "id": "no_cache_headers",
+    "area": "speed",
+    "severity": "yellow",
+    "title": "Browsers are not told to keep your files",
+    "meaning": "Visitors download the same files again on every visit. This makes repeat visits slower.",
+    "fix": "Use a caching plugin, or ask your host to set cache headers for images, styles and scripts."
+  },
+  {
+    "id": "noindex",
+    "area": "seo",
+    "severity": "red",
+    "title": "Your site is hidden from Google",
+    "meaning": "A setting asks search engines not to list your pages. Your site may not show up in search.",
+    "fix": "In WordPress go to Settings, then Reading, and turn off the search engine box. Then check again."
+  },
+  {
+    "id": "robots_blocks_all",
+    "area": "seo",
+    "severity": "red",
+    "title": "Your robots.txt blocks all search engines",
+    "meaning": "Your robots.txt file tells search engines not to visit any page. You will not appear in search.",
+    "fix": "Ask your developer to fix robots.txt. Also check Settings, then Reading, in WordPress."
+  },
+  {
+    "id": "title_missing",
+    "area": "seo",
+    "severity": "yellow",
+    "title": "Your home page has no title",
+    "meaning": "The page title is empty or missing. Google and browser tabs use it to show your site.",
+    "fix": "Add a title with an SEO plugin or in your page settings. Keep it short and clear."
+  },
+  {
+    "id": "meta_description_missing",
+    "area": "seo",
+    "severity": "yellow",
+    "title": "Your home page has no short description",
+    "meaning": "Google has no summary to show under your link. People may be less likely to click.",
+    "fix": "Add a short description with an SEO plugin. One or two sentences is enough."
+  },
+  {
+    "id": "h1_missing",
+    "area": "seo",
+    "severity": "yellow",
+    "title": "Your home page has no main page heading",
+    "meaning": "The page has no top heading. Search engines and screen readers use it to understand the page.",
+    "fix": "Add one clear main heading to your home page in the page editor."
+  },
+  {
+    "id": "sitemap_missing",
+    "area": "seo",
+    "severity": "yellow",
+    "title": "No sitemap was found",
+    "meaning": "A sitemap helps Google find all your pages. We could not find one at the usual addresses.",
+    "fix": "Turn on the sitemap in your SEO plugin, or use the one built into WordPress."
+  },
+  {
+    "id": "viewport_missing",
+    "area": "seo",
+    "severity": "yellow",
+    "title": "Your site may not look right on phones",
+    "meaning": "The mobile setting is missing from your page. Phones may show a tiny zoomed-out page.",
+    "fix": "Ask your developer to add the mobile setting. Most modern themes already include it."
+  },
+  {
+    "id": "broken_links",
+    "area": "seo",
+    "severity": "yellow",
+    "title": "Some links on your home page are broken",
+    "meaning": "At least one link leads to a page that does not exist. This annoys visitors and hurts search.",
+    "fix": "Open the links in the list and fix or remove the broken ones in the page editor."
+  },
+  {
+    "id": "site_error",
+    "area": "stability",
+    "severity": "red",
+    "title": "Your site shows a server error",
+    "meaning": "Your site answered with an error instead of a page. Visitors may see a broken site right now.",
+    "fix": "Ask your host or developer to check it today. A recent update or plugin may be the cause."
+  },
+  {
+    "id": "php_errors_visible",
+    "area": "stability",
+    "severity": "red",
+    "title": "Your site shows technical error messages",
+    "meaning": "Raw PHP errors appear on the page. They look bad and can leak private file paths.",
+    "fix": "Ask your developer to turn off error display on the live site and fix the cause."
+  },
+  {
+    "id": "mixed_content",
+    "area": "stability",
+    "severity": "yellow",
+    "title": "Some parts of your page load without a secure link",
+    "meaning": "A secure page is loading some files over plain HTTP. Browsers may block them or show a warning.",
+    "fix": "Ask your developer to change old http links to https. A plugin can fix this in bulk."
+  },
+  {
+    "id": "redirect_chain",
+    "area": "stability",
+    "severity": "yellow",
+    "title": "Your address jumps through too many redirects",
+    "meaning": "Visitors are sent through more than 2 redirects before the page loads. This slows the site.",
+    "fix": "Ask your developer to make the old address go straight to the final one."
+  }
+]

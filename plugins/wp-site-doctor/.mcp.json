@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "site-doctor": {
+      "type": "http",
+      "url": "https://plugins.vecto.digital/site-doctor/mcp"
+    }
+  }
+}

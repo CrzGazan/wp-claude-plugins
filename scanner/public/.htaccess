@@ -1,0 +1,9 @@
+# Send the MCP address to index.php. Block every other file.
+RewriteEngine On
+RewriteRule ^(site-doctor/)?mcp/?$ index.php [L,QSA]
+
+<FilesMatch "^(?!index\.php$)">
+    Require all denied
+</FilesMatch>
+
+Options -Indexes

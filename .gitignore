@@ -1,0 +1,4 @@
+.superpowers/
+scanner/vendor/
+scanner/.phpunit.result.cache
+scanner/var/

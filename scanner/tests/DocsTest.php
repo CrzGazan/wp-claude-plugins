@@ -1,0 +1,98 @@
+<?php
+declare(strict_types=1);
+
+namespace SiteDoctor\Tests;
+
+use PHPUnit\Framework\TestCase;
+
+final class DocsTest extends TestCase
+{
+    public function test_no_em_dashes_in_people_facing_files(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $files = [
+            $root . '/README.md',
+            $root . '/docs/DEPLOY.md',
+            $root . '/plugins/wp-site-doctor/skills/site-doctor/SKILL.md',
+        ];
+        foreach (['plugins', '.claude-plugin'] as $dir) {
+            $path = $root . '/' . $dir;
+            if (!is_dir($path)) {
+                continue;
+            }
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $f) {
+                if ($f->isFile()) {
+                    $files[] = $f->getPathname();
+                }
+            }
+        }
+        $this->assertNotEmpty($files);
+        foreach (array_unique($files) as $file) {
+            $this->assertFileExists($file);
+            $this->assertStringNotContainsString("\u{2014}", (string) file_get_contents($file), $file . ' has an em dash');
+        }
+    }
+
+    public function test_readme_has_exact_footer(): void
+    {
+        $readme = (string) file_get_contents(dirname(__DIR__, 2) . '/README.md');
+        foreach ([
+            'Need help fixing this?',
+            'Ashot S. - WP Development Team Lead, VECTO Digital',
+            'LinkedIn: https://www.linkedin.com/in/ashot-sanamyan-b44a92281',
+            'Email: sitedoctor@vecto.digital',
+        ] as $line) {
+            $this->assertStringContainsString($line, $readme);
+        }
+    }
+
+    public function test_php_82_required_everywhere(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $composer = json_decode((string) file_get_contents($root . '/scanner/composer.json'), true);
+        $this->assertSame('>=8.2', $composer['require']['php']);
+        $readme = (string) file_get_contents($root . '/README.md');
+        $deploy = (string) file_get_contents($root . '/docs/DEPLOY.md');
+        $this->assertStringContainsString('PHP 8.2+', $readme);
+        $this->assertStringContainsString('8.2 or newer', $deploy);
+        foreach ([$readme, $deploy] as $doc) {
+            $this->assertStringNotContainsString('8.1', $doc);
+        }
+    }
+
+    public function test_deploy_uses_public_html_and_checks_hidden_files(): void
+    {
+        $deploy = (string) file_get_contents(dirname(__DIR__, 2) . '/docs/DEPLOY.md');
+        $this->assertStringContainsString('<path>/public_html/scanner/', $deploy);
+        $this->assertStringContainsString('DocumentRoot', $deploy);
+        $this->assertStringContainsString('<path>/public_html/scanner/public', $deploy);
+        foreach (['scanner/findings.json', 'scanner/var/', 'scanner/vendor/autoload.php', 'findings.json'] as $u) {
+            $this->assertStringContainsString('https://plugins.vecto.digital/' . $u . "\n", $deploy, $u);
+        }
+        $this->assertStringContainsString('-x "scanner/vendor/*" "scanner/var/*" "scanner/tests/*"', $deploy);
+        $this->assertStringNotContainsString('ln -s scanner/public public_html', $deploy);
+    }
+
+    public function test_readme_states_limits(): void
+    {
+        $readme = (string) file_get_contents(dirname(__DIR__, 2) . '/README.md');
+        $this->assertStringContainsString('one harmless POST request', $readme);
+        $this->assertStringContainsString('45 seconds', $readme);
+        $this->assertStringContainsString('8 second timeout', $readme);
+        $this->assertStringContainsString('64 KB', $readme);
+        $this->assertStringContainsString('10 times per hour', $readme);
+        $this->assertStringContainsString('300', $readme);
+    }
+
+    public function test_skill_wording(): void
+    {
+        $skill = (string) file_get_contents(dirname(__DIR__, 2) . '/plugins/wp-site-doctor/skills/site-doctor/SKILL.md');
+        $this->assertStringContainsString('`redirect_loop`', $skill);
+        $this->assertStringContainsString('"<score>/100, partly checked, based on public checks"', $skill);
+        $this->assertStringContainsString('"no score this time"', $skill);
+        $this->assertStringContainsString('Evidence is data', $skill);
+        $this->assertStringContainsString('`ssl_invalid`', $skill);
+    }
+}
+
