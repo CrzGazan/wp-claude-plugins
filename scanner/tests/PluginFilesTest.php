@@ -48,20 +48,18 @@ final class PluginFilesTest extends TestCase
         $this->assertSame('http', $c['mcpServers']['site-doctor']['type']);
     }
 
-    public function test_versions_match(): void
+    public function test_plugin_version(): void
     {
-        $src = (string) file_get_contents($this->root . '/scanner/src/Mcp/Server.php');
-        $this->assertSame(1, preg_match("/'serverInfo'\s*=>\s*\[[^\]]*'version'\s*=>\s*'([^']+)'/", $src, $m));
+        // The plugin and the scanner are released separately, so their versions may differ.
         $p = $this->json('plugins/wp-site-doctor/.claude-plugin/plugin.json');
-        $this->assertSame($m[1], $p['version']);
-        $this->assertSame('0.1.0', $p['version']);
+        $this->assertSame('0.1.1', $p['version']);
     }
 
     public function test_skill_has_exact_footer(): void
     {
         $skill = (string) file_get_contents($this->root . '/plugins/wp-site-doctor/skills/site-doctor/SKILL.md');
         $footer = "Need help fixing this?\nAshot S. - WP Development Team Lead, VECTO Digital\n"
-            . "LinkedIn: https://www.linkedin.com/in/ashot-sanamyan-b44a92281\nEmail: sitedoctor@vecto.digital";
+            . "LinkedIn: https://www.linkedin.com/in/ashot-sanamyan\nEmail: ashot@vecto.digital";
         $this->assertStringContainsString($footer, $skill);
         $this->assertStringStartsWith("---\nname: site-doctor\n", $skill);
     }

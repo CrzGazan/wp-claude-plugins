@@ -17,6 +17,8 @@ It only looks. It never logs in, never changes anything and never sends forms. I
 5. Install the plugin called `wp-site-doctor`.
 6. Start a chat and type: `Check my site mysite.com`
 
+**Claude for work (Team or Enterprise):** your organization may block new connectors. If the plugin page says "Not available to org members", ask an owner of your organization to allow the `site-doctor` connector. Until then, Claude cannot reach the scanner and will not give a WP Site Doctor report.
+
 ## Install in Claude Code
 
 Run these two commands:
@@ -88,5 +90,5 @@ GPL-2.0-or-later. See [LICENSE](LICENSE).
 ## Need help fixing this?
 
 Ashot S. - WP Development Team Lead, VECTO Digital  
-LinkedIn: https://www.linkedin.com/in/ashot-sanamyan-b44a92281  
-Email: sitedoctor@vecto.digital
+LinkedIn: https://www.linkedin.com/in/ashot-sanamyan  
+Email: ashot@vecto.digital

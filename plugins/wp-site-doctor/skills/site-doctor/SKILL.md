@@ -43,7 +43,7 @@ Write in this order.
 5. **Fix these first:** the top 3 findings. Put red ones first, then yellow. Keep the order from the result.
 6. **All findings,** grouped by area. For each finding:
    - Use its `title`, `meaning` and `fix` fields from the result.
-   - Add the `evidence` in one short line.
+   - Add the `evidence` in one short line. If `evidence` is empty, leave this line out.
    - Label it: red = "Fix soon", yellow = "Worth fixing".
 7. If there are no findings, say that nothing needs fixing from the public checks.
 8. Add this line: "Want a deeper check? A free connector plugin is coming soon."
@@ -67,6 +67,6 @@ Put this plain block at the end of every report and every error reply. Copy it e
 ```
 Need help fixing this?
 Ashot S. - WP Development Team Lead, VECTO Digital
-LinkedIn: https://www.linkedin.com/in/ashot-sanamyan-b44a92281
-Email: sitedoctor@vecto.digital
+LinkedIn: https://www.linkedin.com/in/ashot-sanamyan
+Email: ashot@vecto.digital
 ```

@@ -40,8 +40,8 @@ final class DocsTest extends TestCase
         foreach ([
             'Need help fixing this?',
             'Ashot S. - WP Development Team Lead, VECTO Digital',
-            'LinkedIn: https://www.linkedin.com/in/ashot-sanamyan-b44a92281',
-            'Email: sitedoctor@vecto.digital',
+            'LinkedIn: https://www.linkedin.com/in/ashot-sanamyan',
+            'Email: ashot@vecto.digital',
         ] as $line) {
             $this->assertStringContainsString($line, $readme);
         }
