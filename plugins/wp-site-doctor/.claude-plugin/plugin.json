@@ -1,11 +1,19 @@
 {
   "name": "wp-site-doctor",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Free health check for your WordPress site, in plain English.",
   "author": {
     "name": "Ashot S.",
     "url": "https://www.linkedin.com/in/ashot-sanamyan"
   },
   "license": "GPL-2.0-or-later",
-  "keywords": ["wordpress", "site health", "security", "seo", "speed"]
+  "keywords": [
+    "wordpress",
+    "site health",
+    "security",
+    "seo",
+    "speed"
+  ],
+  "homepage": "https://github.com/CrzGazan/wp-claude-plugins",
+  "repository": "https://github.com/CrzGazan/wp-claude-plugins"
 }

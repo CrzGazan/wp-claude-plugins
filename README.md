@@ -43,6 +43,9 @@ Without the plugin, Claude will not have the report format. The result is still 
 
 ## Privacy
 
+Full privacy policy: [PRIVACY.md](PRIVACY.md)
+
+
 What is stored on the server:
 
 - Scan results are kept for up to 1 hour so that a repeat check of the same site is fast. After 1 hour they are not used any more, and regular cleanup removes them.
