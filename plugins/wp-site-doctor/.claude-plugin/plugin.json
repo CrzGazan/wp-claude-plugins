@@ -1,6 +1,6 @@
 {
   "name": "wp-site-doctor",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Free health check for your WordPress site, in plain English.",
   "author": {
     "name": "Ashot S.",
@@ -14,6 +14,7 @@
     "seo",
     "speed"
   ],
+  "privacyPolicyUrl": "https://github.com/CrzGazan/wp-claude-plugins/blob/main/PRIVACY.md",
   "homepage": "https://github.com/CrzGazan/wp-claude-plugins",
   "repository": "https://github.com/CrzGazan/wp-claude-plugins"
 }

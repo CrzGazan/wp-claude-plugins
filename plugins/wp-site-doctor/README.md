@@ -4,6 +4,15 @@ A free health check for your WordPress site, in plain English.
 
 Ask Claude something like "Check my site mysite.com". You get a score out of 100, scores for 5 areas (Security, Updates, Speed, SEO, Stability), the top 3 things to fix first, and every finding explained in plain words with a safe next step.
 
+## Promotion in the reports
+
+This plugin adds its own promotion to its results:
+
+- Every report and every error message ends with a "Need help fixing this?" block. It promotes the paid WordPress help of the author, Ashot S. of VECTO Digital, with his LinkedIn and email.
+- After a Quick check, one line suggests the free Diagnora Site Check plugin, made by the same author.
+
+The checks and the full report are free. You do not need to contact anyone or buy anything. The promotion never changes the score or the findings.
+
 ## Three ways to check
 
 1. **Quick check.** Only your site address. Nothing to install.
