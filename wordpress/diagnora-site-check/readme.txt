@@ -4,7 +4,7 @@ Tags: health, security, speed, seo, site health
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.4
+Stable tag: 0.1.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -68,7 +68,16 @@ Terms of use: https://github.com/CrzGazan/wp-claude-plugins/blob/main/TERMS.md
 
 The plugin collects nothing on its own. Data leaves your site only when you click "Run check" or when Claude uses a code you made. Codes are stored only as a hash and are never logged. See the External services section for details.
 
+== Screenshots ==
+
+1. The report: a score out of 100, five areas and what to fix first.
+2. Claude access: make a short-lived access code for a deep check.
+3. Help: how each check works and what is shared.
+
 == Changelog ==
+
+= 0.1.5 =
+* Security: page cache plugins such as LiteSpeed Cache no longer store the inside report. If you use LiteSpeed Cache, please clear its cache once after this update.
 
 = 0.1.4 =
 * 0.1.4: New name Diagnora Site Check.

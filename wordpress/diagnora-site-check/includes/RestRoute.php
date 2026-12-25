@@ -52,6 +52,8 @@ class RestRoute {
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public function handle( $req ) {
+		self::prevent_caching();
+
 		// Only the header counts. A code in the query string or body is ignored,
 		// so it never lands in server logs or caches.
 		$code = (string) $req->get_header( self::HEADER );
@@ -76,6 +78,26 @@ class RestRoute {
 	}
 
 	/**
+	 * Tell page cache plugins never to store this answer. Some of them also cache
+	 * REST answers and ignore the Cache-Control header, and a stored report would
+	 * be shown to people without a code.
+	 */
+	private static function prevent_caching(): void {
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Shared constant that cache plugins read.
+		}
+		do_action( 'litespeed_control_set_nocache', 'Diagnora private report' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Hook of the LiteSpeed Cache plugin.
+	}
+
+	/**
+	 * Remove a copy of the report that LiteSpeed Cache stored while an older
+	 * version of this plugin was active.
+	 */
+	public static function clear_cached_copy(): void {
+		do_action( 'litespeed_purge_url', rest_url( self::NAMESPACE_NAME . self::PATH ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Hook of the LiteSpeed Cache plugin.
+	}
+
+	/**
 	 * Add no-store and noindex headers to responses of this route.
 	 *
 	 * @param \WP_REST_Response $response Response.
@@ -91,7 +113,8 @@ class RestRoute {
 	}
 
 	private function privateHeaders( $response ): void {
-		$response->header( 'Cache-Control', 'no-store' );
+		$response->header( 'Cache-Control', 'no-store, private' );
+		$response->header( 'X-LiteSpeed-Cache-Control', 'no-cache' );
 		$response->header( 'X-Robots-Tag', 'noindex' );
 	}
 }

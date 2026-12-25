@@ -7,6 +7,7 @@ use PHPUnit\Framework\TestCase;
 use SiteDoctor\Deep\ConnectorClient;
 use SiteDoctor\Http\Response;
 use SiteDoctor\Tests\Fakes\FakeFetcher;
+use SiteDoctor\Tests\Http\CheckPageTest;
 
 final class ConnectorClientTest extends TestCase
 {
@@ -40,6 +41,36 @@ final class ConnectorClientTest extends TestCase
         }
         $this->assertStringNotContainsString(self::CODE, json_encode($res));
         $this->assertContains('example.com', $f->stayOnFor(self::PRETTY));
+    }
+
+    public function test_every_call_uses_a_new_random_address(): void
+    {
+        $f = new FakeFetcher();
+        $c = new ConnectorClient($f);
+        $c->fetch(self::BASE, self::CODE);
+        $c->fetch(self::BASE, self::CODE);
+        $this->assertCount(4, $f->rawUrls);
+        $this->assertMatchesRegularExpression('~^https://example\.com/wp-json/site-doctor/v1/report\?sdr=[0-9a-f]{32}$~', $f->rawUrls[0]);
+        $this->assertMatchesRegularExpression('~^https://example\.com/\?rest_route=/site-doctor/v1/report&sdr=[0-9a-f]{32}$~', $f->rawUrls[1]);
+        $this->assertNotSame($f->rawUrls[0], $f->rawUrls[2]);
+    }
+
+    public function test_firewall_check_page_gives_blocked(): void
+    {
+        $page = Response::make(200, CheckPageTest::IMUNIFY_NEW);
+        $f = new FakeFetcher([self::PRETTY => $page]);
+        $this->assertSame('blocked', (new ConnectorClient($f))->fetch(self::BASE, self::CODE)['error']);
+        $this->assertSame([self::PRETTY], $f->requested());
+        $f = new FakeFetcher([self::PLAIN => $page]);
+        $this->assertSame('blocked', (new ConnectorClient($f))->fetch(self::BASE, self::CODE)['error']);
+    }
+
+    public function test_report_that_names_a_captcha_plugin_is_not_a_check_page(): void
+    {
+        $d = InsideReportTest::sample();
+        $d['plugins'][] = ['slug' => 'really-simple-captcha', 'name' => 'Captcha', 'version' => '2.1', 'active' => true, 'update' => null];
+        $f = new FakeFetcher([self::PRETTY => Response::make(200, $this->json($d))]);
+        $this->assertTrue((new ConnectorClient($f))->fetch(self::BASE, self::CODE)['ok']);
     }
 
     public function test_falls_back_to_rest_route_on_404(): void

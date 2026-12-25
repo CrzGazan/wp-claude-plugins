@@ -17,6 +17,8 @@ use WPSiteDoctor\Connector\ScannerClient;
 
 require_once dirname( __DIR__ ) . '/includes/Codes.php';
 require_once dirname( __DIR__ ) . '/includes/ScannerClient.php';
+require_once dirname( __DIR__ ) . '/includes/DataCollector.php';
+require_once dirname( __DIR__ ) . '/includes/RestRoute.php';
 require_once dirname( __DIR__ ) . '/includes/Admin/Icons.php';
 require_once dirname( __DIR__ ) . '/includes/Admin/Page.php';
 
@@ -30,7 +32,7 @@ class AdminPageTest extends TestCase {
 		Functions\stubEscapeFunctions();
 		Functions\stubTranslationFunctions();
 		if ( ! defined( 'WPSDC_VERSION' ) ) {
-			define( 'WPSDC_VERSION', '0.1.4' );
+			define( 'WPSDC_VERSION', '0.1.5' );
 		}
 		Functions\when( 'wp_kses' )->returnArg( 1 );
 		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
@@ -40,6 +42,11 @@ class AdminPageTest extends TestCase {
 			}
 		);
 		Functions\when( 'home_url' )->justReturn( 'https://example.com/' );
+		Functions\when( 'rest_url' )->alias(
+			function ( $p = '' ) {
+				return 'https://example.com/wp-json/' . $p;
+			}
+		);
 		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
 		Functions\when( 'plugins_url' )->alias(
 			function ( $p = '' ) {

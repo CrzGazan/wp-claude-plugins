@@ -38,8 +38,8 @@ final class CheckPage
             return true;
         }
         $body = $r->body;
-        if ($body === '') {
-            return false;
+        if ($body === '' || str_starts_with(ltrim($body), '{')) {
+            return false; // empty, or JSON: a plugin named "captcha" in a report is no check page
         }
         foreach (self::MARKS as $mark) {
             if (stripos($body, $mark) !== false) {

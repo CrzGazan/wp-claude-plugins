@@ -9,7 +9,7 @@ on:
       version:
         description: "Plugin version to publish (must match Version and Stable tag)"
         required: true
-        default: "0.1.4"
+        default: "0.1.5"
 
 jobs:
   deploy:

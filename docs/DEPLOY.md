@@ -23,13 +23,13 @@ Real values for this server:
 - New file `scanner/var/config.php` (holds the Wordfence key).
 - New daily job that downloads the list.
 - The hourly cleanup job now also cleans `var/callback`.
-- New WordPress plugin: Diagnora Site Check 0.1.4.
-- Claude plugin goes to 0.2.0. Scanner reports version 0.2.5.
+- New WordPress plugin: Diagnora Site Check 0.1.5.
+- Claude plugin goes to 0.2.0. Scanner reports version 0.2.6.
 
 Files Claude gives you:
 
-- `site-doctor-scanner-0.2.5.zip` (the scanner, ready to upload)
-- `diagnora-site-check-0.1.4.zip` (the WordPress plugin)
+- `site-doctor-scanner-0.2.6.zip` (the scanner, ready to upload)
+- `diagnora-site-check-0.1.5.zip` (the WordPress plugin)
 
 Put both zips in your Mac `Downloads` folder.
 
@@ -52,12 +52,12 @@ The zip has one top folder called `scanner`. The safe way is to keep the old fol
 2. Click Web. Click the File Manager link for plugins.vecto.digital.
 3. Open `web/plugins.vecto.digital/public_html`. You see the folder `scanner`.
 4. Right click `scanner`. Click Rename. Type `scanner-old`. Save.
-5. Click Upload. Choose `site-doctor-scanner-0.2.5.zip` from Downloads.
+5. Click Upload. Choose `site-doctor-scanner-0.2.6.zip` from Downloads.
 6. Right click the zip. Click Extract. The destination must be `public_html` itself.
 7. You now see a new `scanner` folder and the old `scanner-old` folder. Open the new `scanner`. You must see `bin`, `public`, `src`, `vendor` and `findings.json`.
 8. Open `scanner-old`. Find the folder `var`. Move it (cut and paste, or Move) into the new `scanner` folder. Now `scanner/var` holds your cache, rate files and the list from before.
 9. Check `scanner/vendor/autoload.php` exists and `scanner/var` exists.
-10. Delete `site-doctor-scanner-0.2.5.zip` from the server.
+10. Delete `site-doctor-scanner-0.2.6.zip` from the server.
 11. Keep `scanner-old` until Step 9 passes. After that, delete it. (If something breaks, rename `scanner` to `scanner-broken` and `scanner-old` back to `scanner`. That puts Release 1 back.)
 
 If you see `src`, `public` or `vendor` directly inside `public_html`, you extracted in the wrong place. Delete those folders (not `scanner` and not `scanner-old`) and extract again.
@@ -230,7 +230,7 @@ Why this order: the new Claude plugin (0.2.0) tells people to install the Connec
 
 1. Open the wp-admin of a VECTO staging site (a test site, not a client live site).
 2. Click Plugins, then Add New Plugin, then Upload Plugin.
-3. Choose `diagnora-site-check-0.1.4.zip` from Downloads. Click Install Now.
+3. Choose `diagnora-site-check-0.1.5.zip` from Downloads. Click Install Now.
 4. Click Activate Plugin.
 5. In the left menu click Diagnora.
 
@@ -269,7 +269,7 @@ If any test fails, tell Claude which one and what you saw.
 ## Step 15. Submit to wordpress.org and wait
 
 1. Open https://wordpress.org/plugins/developers/add/ and log in with the account `Ashot2oo1`.
-2. Choose the zip `diagnora-site-check-0.1.4.zip`.
+2. Choose the zip `diagnora-site-check-0.1.5.zip`.
 3. Click Upload.
 4. Wait for the review email. This can take days or weeks. If the reviewers ask for changes, send their email to Claude.
 5. Do not do Step 16 or Step 17 before the approval email. Until then, nothing public changes for users.

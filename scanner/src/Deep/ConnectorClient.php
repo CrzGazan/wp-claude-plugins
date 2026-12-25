@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace SiteDoctor\Deep;
 
+use SiteDoctor\Http\CheckPage;
 use SiteDoctor\Http\CurlFetcher;
 use SiteDoctor\Http\FetcherInterface;
 use SiteDoctor\Http\Response;
@@ -11,8 +12,12 @@ use Throwable;
 /** Calls the Diagnora Site Check plugin on the owner's site. The code goes in a header only. */
 final class ConnectorClient
 {
-    public function __construct(private FetcherInterface $fetcher)
+    /** @var callable(): string */
+    private $random;
+
+    public function __construct(private FetcherInterface $fetcher, ?callable $random = null)
     {
+        $this->random = $random ?? static fn (): string => bin2hex(random_bytes(16));
     }
 
     /**
@@ -56,15 +61,25 @@ final class ConnectorClient
         $stayOn = [$host, $twin];
         $headers = ['X-Site-Doctor-Code' => $code];
 
-        $first = $res = $this->fetcher->get($baseUrl . 'wp-json/site-doctor/v1/report', $stayOn, $headers);
+        // Some page caches store REST answers by address and ignore no-store. A new random address
+        // for every call means that we never get an old answer, and that nobody can guess the
+        // address of a stored one. The random part is not the code.
+        $random = ($this->random)();
+        $first = $res = $this->fetcher->get($baseUrl . 'wp-json/site-doctor/v1/report?sdr=' . $random, $stayOn, $headers);
         if (self::redirected($res, $baseUrl)) {
             return [self::fail('connector_redirected'), $first];
         }
+        if ($res->error === null && CheckPage::is($res)) {
+            return [self::fail('blocked'), $first];
+        }
         // No pretty permalinks: 404, or a page (often the home page) instead of JSON.
         if ($res->error === null && ($res->status === 404 || ($res->status === 200 && !self::isJsonObject($res->body)))) {
-            $res = $this->fetcher->get($baseUrl . '?rest_route=/site-doctor/v1/report', $stayOn, $headers);
+            $res = $this->fetcher->get($baseUrl . '?rest_route=/site-doctor/v1/report&sdr=' . $random, $stayOn, $headers);
             if (self::redirected($res, $baseUrl)) {
                 return [self::fail('connector_redirected'), $first];
+            }
+            if ($res->error === null && CheckPage::is($res)) {
+                return [self::fail('blocked'), $first];
             }
             if ($res->error === null && $res->status === 404) {
                 return [self::fail('connector_missing'), $first];

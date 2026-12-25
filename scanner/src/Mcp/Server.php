@@ -83,7 +83,7 @@ final class Server
                 return $this->ok($id, [
                     'protocolVersion' => is_string($v) && in_array($v, self::VERSIONS, true) ? $v : self::VERSIONS[0],
                     'capabilities' => ['tools' => new \stdClass()],
-                    'serverInfo' => ['name' => 'wp-site-doctor', 'version' => '0.2.5'],
+                    'serverInfo' => ['name' => 'wp-site-doctor', 'version' => '0.2.6'],
                 ]);
             case 'ping':
                 return $this->ok($id, new \stdClass());

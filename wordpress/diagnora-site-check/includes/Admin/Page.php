@@ -11,6 +11,7 @@
 namespace WPSiteDoctor\Connector\Admin;
 
 use WPSiteDoctor\Connector\Codes;
+use WPSiteDoctor\Connector\RestRoute;
 use WPSiteDoctor\Connector\ScannerClient;
 
 defined( 'ABSPATH' ) || exit;
@@ -86,7 +87,7 @@ class Page {
 			return;
 		}
 		$base    = dirname( __DIR__, 2 ) . '/diagnora-site-check.php';
-		$version = defined( 'WPSDC_VERSION' ) ? WPSDC_VERSION : '0.1.4';
+		$version = defined( 'WPSDC_VERSION' ) ? WPSDC_VERSION : '0.1.5';
 		wp_enqueue_style( 'wpsdc-admin', plugins_url( 'assets/admin.css', $base ), array(), $version );
 		wp_enqueue_script( 'wpsdc-admin', plugins_url( 'assets/admin.js', $base ), array(), $version, true );
 	}
@@ -570,6 +571,7 @@ class Page {
 		$codes  = $codes ? $codes : new Codes();
 		$client = $client ? $client : new ScannerClient();
 
+		RestRoute::clear_cached_copy();
 		$code = $codes->create( 'run' );
 		$out  = $client->run( home_url( '/' ), $code );
 		unset( $code );
@@ -606,6 +608,7 @@ class Page {
 			return;
 		}
 		$codes = $codes ? $codes : new Codes();
+		RestRoute::clear_cached_copy();
 		wp_send_json_success( array( 'code' => $codes->create( 'claude' ) ) );
 	}
 

@@ -19,6 +19,9 @@ final class FakeFetcher implements FetcherInterface
     {
     }
 
+    /** @var list<string> every GET address as it was sent */
+    public array $rawUrls = [];
+
     /** @var array<string, list<string>|null> last stayOn list per "METHOD url" */
     private array $stayOn = [];
 
@@ -27,6 +30,8 @@ final class FakeFetcher implements FetcherInterface
 
     public function get(string $url, ?array $stayOn = null, array $headers = []): Response
     {
+        $this->rawUrls[] = $url;
+        $url = preg_replace('/[?&]sdr=[0-9a-f]+$/', '', $url); // the random part of ConnectorClient
         $this->stayOn['GET ' . $url] = $stayOn;
         $this->headers['GET ' . $url] = $headers;
         return $this->handle('GET', $url);

@@ -62,6 +62,34 @@ class RestRouteTest extends TestCase {
 		$this->assertSame( '__return_true', $captured[2]['permission_callback'] );
 	}
 
+	/** Every answer, good or bad, must tell cache plugins not to store it. */
+	public function test_answers_are_never_cached() {
+		\Brain\Monkey\Actions\expectDone( 'litespeed_control_set_nocache' )->times( 3 );
+		foreach ( array( 'ok', 'invalid', 'expired' ) as $state ) {
+			$codes = $this->createMock( Codes::class );
+			$codes->method( 'verify' )->willReturn( $state );
+			$collector = $this->createMock( DataCollector::class );
+			$collector->method( 'collect' )->willReturn( array() );
+			$route = $this->route( $codes, $collector );
+			$res = $route->handle( $this->request( 'x' ) );
+			$this->assertTrue( DONOTCACHEPAGE );
+			if ( 'ok' === $state ) {
+				$this->assertSame( 'no-cache', $res->get_headers()['X-LiteSpeed-Cache-Control'] );
+			}
+		}
+	}
+
+	public function test_clear_cached_copy_purges_the_report_address() {
+		Functions\when( 'rest_url' )->alias(
+			function ( $p ) {
+				return 'https://x.com/wp-json/' . $p;
+			}
+		);
+		\Brain\Monkey\Actions\expectDone( 'litespeed_purge_url' )->once()->with( 'https://x.com/wp-json/site-doctor/v1/report' );
+		RestRoute::clear_cached_copy();
+		$this->addToAssertionCount( 1 );
+	}
+
 	public function test_missing_header_invalid_and_counted() {
 		$codes = $this->createMock( Codes::class );
 		$codes->expects( $this->once() )->method( 'verify' )->with( '' )->willReturn( 'invalid' );
@@ -102,7 +130,7 @@ class RestRouteTest extends TestCase {
 		$this->assertInstanceOf( \WP_REST_Response::class, $res );
 		$this->assertSame( 200, $res->get_status() );
 		$this->assertSame( array( 'wp' => '6.5' ), $res->get_data() );
-		$this->assertSame( 'no-store', $res->get_headers()['Cache-Control'] );
+		$this->assertSame( 'no-store, private', $res->get_headers()['Cache-Control'] );
 		$this->assertSame( 'noindex', $res->get_headers()['X-Robots-Tag'] );
 	}
 
@@ -124,7 +152,7 @@ class RestRouteTest extends TestCase {
 
 		$err = new \WP_REST_Response( array( 'code' => 'wpsdc_code_invalid' ), 401 );
 		$out = $route->addHeaders( $err, null, $this->request( null ) );
-		$this->assertSame( 'no-store', $out->get_headers()['Cache-Control'] );
+		$this->assertSame( 'no-store, private', $out->get_headers()['Cache-Control'] );
 		$this->assertSame( 'noindex', $out->get_headers()['X-Robots-Tag'] );
 
 		$other = new \WP_REST_Response( array(), 200 );

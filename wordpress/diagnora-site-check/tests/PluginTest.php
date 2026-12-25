@@ -65,7 +65,7 @@ class PluginTest extends TestCase {
 
 		require $this->plugin_file();
 
-		$this->assertSame( '0.1.4', WPSDC_VERSION );
+		$this->assertSame( '0.1.5', WPSDC_VERSION );
 		$this->assertSame( $this->plugin_file(), WPSDC_FILE );
 		$this->assertTrue( class_exists( 'WPSiteDoctor\\Connector\\Admin\\Page' ) );
 		$this->assertTrue( class_exists( 'WPSiteDoctor\\Connector\\RestRoute' ) );
@@ -127,7 +127,7 @@ class PluginTest extends TestCase {
 	public function test_main_file_header() {
 		$src = file_get_contents( $this->plugin_file() );
 		$this->assertMatchesRegularExpression( '/^ \* Plugin Name:\s+Diagnora\\ Site\\ Check$/m', $src );
-		$this->assertMatchesRegularExpression( '/^ \* Version:\s+0\\.1\\.4$/m', $src );
+		$this->assertMatchesRegularExpression( '/^ \* Version:\s+0\\.1\\.5$/m', $src );
 		$this->assertMatchesRegularExpression( '/^ \* Requires at least:\s+6\\.0$/m', $src );
 		$this->assertMatchesRegularExpression( '/^ \* Requires PHP:\s+7\\.4$/m', $src );
 		$this->assertMatchesRegularExpression( '/^ \* Text Domain:\s+diagnora\\-site\\-check$/m', $src );
@@ -138,7 +138,7 @@ class PluginTest extends TestCase {
 		$readme = file_get_contents( dirname( __DIR__ ) . '/readme.txt' );
 		$this->assertStringNotContainsString( "\xE2\x80\x94", $readme );
 		$this->assertStringContainsString( 'Contributors: Ashot2oo1', $readme );
-		$this->assertStringContainsString( 'Stable tag: 0.1.4', $readme );
+		$this->assertStringContainsString( 'Stable tag: 0.1.5', $readme );
 		$this->assertStringContainsString( '== External services ==', $readme );
 		$this->assertStringContainsString( 'Wordfence Intelligence', $readme );
 	}

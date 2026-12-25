@@ -107,7 +107,7 @@ class DataCollectorTest extends TestCase {
 		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
 		Functions\when( 'wp_strip_all_tags' )->alias( 'strip_tags' );
 		if ( ! defined( 'WPSDC_VERSION' ) ) {
-			define( 'WPSDC_VERSION', '0.1.4' );
+			define( 'WPSDC_VERSION', '0.1.5' );
 		}
 		require_once dirname( __DIR__ ) . '/includes/DataCollector.php';
 
@@ -230,7 +230,7 @@ class DataCollectorTest extends TestCase {
 		)->collect();
 
 		$this->assertSame( 1, $out['schema_version'] );
-		$this->assertSame( '0.1.4', $out['plugin_version'] );
+		$this->assertSame( '0.1.5', $out['plugin_version'] );
 		$this->assertSame( '6.7.1', $out['wp']['version'] );
 		$this->assertSame( '6.7.2', $out['wp']['core_update'] );
 		$this->assertSame( 'all', $out['wp']['core_auto_updates'] );
