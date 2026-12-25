@@ -6,7 +6,42 @@ You give it your site address. It looks at your public pages, like a visitor wou
 
 It checks five areas: Security, Updates, Speed, SEO and Stability.
 
-It only looks. It never logs in, never changes anything and never sends forms. It reads public pages and files. It also sends one harmless POST request to the `xmlrpc.php` file, to see if that file is open. This POST changes nothing.
+## Three ways to check
+
+1. **Quick check.** You give only your site address. Nothing to install. About 2 minutes.
+2. **Deep check.** You install the free plugin Diagnora Site Check and paste one access code into Claude. You get a full report, with the inside of your site too.
+3. **Check inside WordPress.** You install the same plugin and see the report in your WordPress admin (Diagnora, then Report, then Run check). You do not need Claude.
+
+The Quick check only looks. It never logs in, never changes anything and never sends forms. It reads public pages and files. It also sends one harmless POST request to the `xmlrpc.php` file, to see if that file is open. This POST changes nothing.
+
+## The Connector plugin
+
+Diagnora Site Check is a small free WordPress plugin. It only reads. It changes nothing on your site. It keeps only its own 3 small records: code hashes, the last Run check report and the times of failed code tries. It answers only when someone sends the right access code.
+
+What the Connector shares (and only this):
+
+- WordPress version, and the newer version if an update is waiting.
+- PHP version, memory limit, time limit and upload size.
+- Plugins and themes: name, slug, version, active or not, and the newer version if an update is waiting. Inactive themes: slug and version only. A parent theme is listed like the active one.
+- How many administrators you have, and a yes or no for a user named "admin". No names, no emails.
+- Setting flags, like file editing, debug mode, "discourage search engines", plain permalinks and core auto-updates.
+- Results of the fast WordPress Site Health tests.
+- Database size, size of auto-loaded options, and the number of late scheduled tasks, all as numbers.
+- Whether a persistent object cache is on, and whether WooCommerce is active (yes or no).
+- The version of the Connector plugin.
+- Counts of errors in the debug log, if there is one. Counts only, never the lines.
+- A yes or no for known backup plugins.
+- Free disk space, if PHP can read it.
+
+It never shares user names or emails, passwords, keys, file contents, database content or plugin settings.
+
+Access codes are random. You paste the code into your Claude chat. The scanner sends it only to your own site, in a request header, and never stores, caches or logs it. The plugin stores only a hash of each code. You can delete a code any time in the plugin. Treat it like a short-lived password. A Deep check code works for 1 hour. A code for the check inside WordPress works for 2 minutes, one time.
+
+## Known vulnerabilities
+
+The scanner also checks your plugins and themes against a list of known security problems. We keep a local copy of the list on our server, so nothing about your site is sent to anyone else for this.
+
+Vulnerability data: Wordfence Intelligence (https://www.wordfence.com/threat-intel/). Each finding from this list links to its record.
 
 ## Install in Claude (app)
 
@@ -43,7 +78,7 @@ Without the plugin, Claude will not have the report format. The result is still 
 
 ## Privacy
 
-Full privacy policy: [PRIVACY.md](PRIVACY.md)
+Full privacy policy: [PRIVACY.md](PRIVACY.md). Terms: [TERMS.md](TERMS.md).
 
 
 What is stored on the server:
@@ -61,16 +96,19 @@ Limits:
 - Each site can be scanned fresh 5 times per hour. A scan that fails also counts toward the 5.
 - Each server address can be scanned fresh 10 times per hour, for all sites on it together. This stops someone from using many made-up site names to flood one server.
 - The whole scanner runs at most 300 fresh scans per hour.
-- A repeat check within the hour returns the saved result and does not count.
+- A repeat Quick check within the hour returns the saved result and does not count. Deep checks are never saved.
+- Deep checks have their own limit per hour: 20 per site and 40 per server address. There is no total limit for all sites, so one person cannot use up deep checks for everyone.
 - At most 5 scans run at the same time. If the server is busy, you get a "busy" message. Try again in a minute.
 
 ## For developers
 
-The repo has three parts.
+The repo has four parts.
 
-- `scanner/` is a small PHP service (PHP 8.2+, ext-curl, ext-json, ext-openssl). It speaks MCP over HTTP (JSON-RPC, stateless) and offers one tool, `quick_scan`. No framework.
+- `scanner/` is a small PHP service (PHP 8.2+, ext-curl, ext-json, ext-openssl). It speaks MCP over HTTP (JSON-RPC, stateless) and offers two tools, `quick_scan` and `deep_scan`. No framework.
 - `plugins/wp-site-doctor/` is the Claude plugin. It has the skill and the `.mcp.json` that points to the scanner.
+- `wordpress/diagnora-site-check/` is the WordPress plugin (the Connector).
 - `shared/findings.json` is the one source for finding IDs, severities and text. Run `php bin/sync-findings.php` to copy it into `scanner/`.
+- `shared/fixtures/` holds the contract between the scanner and the Connector: `inside-report.json` (what the Connector sends) and `deep-scan-response.json` (what the scanner answers). Both test suites read them. To write them again, run the tests with `WPSDC_WRITE_FIXTURES=1`.
 
 The marketplace file is `.claude-plugin/marketplace.json` (name `ashot-wp-plugins`).
 
@@ -82,7 +120,7 @@ composer install
 vendor/bin/phpunit
 ```
 
-To host the scanner yourself, see [docs/DEPLOY.md](docs/DEPLOY.md).
+To host the scanner yourself, or to update a live scanner to Release 2, see [docs/DEPLOY.md](docs/DEPLOY.md).
 
 Scan rules: at most 60 outgoing requests per scan, and at most 45 seconds per scan. Each request has an 8 second timeout (4 seconds to connect). The home page is read up to 2 MB, other files up to 64 KB. At most 5 redirects. Only the home page may redirect to another site. Other files may only redirect within the same site (with or without `www.`). If they go to another site, they are skipped. Addresses that point to private or internal networks are refused.
 

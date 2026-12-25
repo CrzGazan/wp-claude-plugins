@@ -170,4 +170,44 @@ final class RateLimiterTest extends TestCase
         $this->assertCount(1, $logs);
         $this->assertStringNotContainsString('a.example', $logs[0]);
     }
+
+    public function test_custom_limits(): void
+    {
+        $rl = new RateLimiter($this->dir, fn () => 1000, null, null, 2, 3, 4);
+        $this->assertTrue($rl->allow('a.com', ['1.1.1.1']));
+        $this->assertTrue($rl->allow('a.com', ['1.1.1.1']));
+        $this->assertFalse($rl->allow('a.com', ['1.1.1.1']));
+        $this->assertSame('host', $rl->lastRefusal());
+        $this->assertTrue($rl->allow('b.com', ['1.1.1.1']));
+        $this->assertFalse($rl->allow('c.com', ['1.1.1.1']));
+        $this->assertSame('ip', $rl->lastRefusal());
+        $this->assertTrue($rl->allow('d.com', ['2.2.2.2']));
+        $this->assertFalse($rl->allow('e.com', ['3.3.3.3']));
+        $this->assertSame('global', $rl->lastRefusal());
+    }
+
+    public function test_no_global_limit_keeps_host_and_ip_limits_and_writes_no_global_file(): void
+    {
+        $rl = new RateLimiter($this->dir, fn () => 1000, null, null, 2, 3, RateLimiter::NO_LIMIT);
+        // Many sites on many IPs: never refused, because there is no total.
+        for ($i = 0; $i < 50; $i++) {
+            $this->assertTrue($rl->allow("s$i.com", ["10.0.0.$i"]));
+        }
+        $this->assertFileDoesNotExist($this->dir . '/global.json');
+        // Per host and per IP limits still work.
+        $this->assertTrue($rl->allow('a.com', ['9.9.9.9']));
+        $this->assertTrue($rl->allow('a.com', ['9.9.9.9']));
+        $this->assertFalse($rl->allow('a.com', ['9.9.9.9']));
+        $this->assertSame('host', $rl->lastRefusal());
+        $this->assertTrue($rl->allow('b.com', ['9.9.9.9']));
+        $this->assertFalse($rl->allow('c.com', ['9.9.9.9']));
+        $this->assertSame('ip', $rl->lastRefusal());
+    }
+
+    public function test_default_limiter_still_has_a_global_limit(): void
+    {
+        $rl = new RateLimiter($this->dir, fn () => 1000);
+        $rl->allow('a.com', ['1.1.1.1']);
+        $this->assertFileExists($this->dir . '/global.json');
+    }
 }

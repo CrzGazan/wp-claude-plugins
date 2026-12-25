@@ -1,6 +1,6 @@
 {
   "name": "wp-site-doctor",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Free health check for your WordPress site, in plain English.",
   "author": {
     "name": "Ashot S.",

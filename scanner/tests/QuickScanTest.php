@@ -7,7 +7,11 @@ use PHPUnit\Framework\TestCase;
 use SiteDoctor\Findings\Catalog;
 use SiteDoctor\Http\Response;
 use SiteDoctor\QuickScan;
+use SiteDoctor\Deep\InsideReport;
+use SiteDoctor\Tests\Deep\InsideReportTest;
 use SiteDoctor\Tests\Fakes\FakeFetcher;
+use SiteDoctor\Vulns\VulnChecks;
+use SiteDoctor\Vulns\VulnIndex;
 use SiteDoctor\WpLatest;
 
 final class QuickScanTest extends TestCase
@@ -24,7 +28,7 @@ final class QuickScanTest extends TestCase
         @unlink($this->cache);
     }
 
-    private function scanner(\SiteDoctor\Http\FetcherInterface $f, ?callable $resolver = null): QuickScan
+    private function scanner(\SiteDoctor\Http\FetcherInterface $f, ?callable $resolver = null, ?VulnChecks $vulns = null): QuickScan
     {
         $catalog = Catalog::load(__DIR__ . '/../../shared/findings.json');
         $latest = new WpLatest($f, $this->cache);
@@ -32,6 +36,7 @@ final class QuickScanTest extends TestCase
             $f,
             $catalog,
             $latest,
+            $vulns,
             $resolver ?? fn (string $h) => ['93.184.216.34'],
             fn () => '2026-12-15T10:00:00Z',
         );
@@ -64,7 +69,7 @@ final class QuickScanTest extends TestCase
         $r = $this->scanner($f)->run('site.com');
 
         $this->assertSame(
-            ['url', 'mode', 'checked_at', 'reachable', 'blocked', 'is_wordpress', 'score', 'verdict', 'areas', 'findings', 'error'],
+            ['url', 'mode', 'deep', 'vulns', 'checked_at', 'reachable', 'blocked', 'is_wordpress', 'score', 'verdict', 'areas', 'findings', 'error'],
             array_keys($r)
         );
         $this->assertSame('https://site.com/', $r['url']);
@@ -246,7 +251,7 @@ final class QuickScanTest extends TestCase
     public function test_internal_error_never_crashes(): void
     {
         $f = new class () implements \SiteDoctor\Http\FetcherInterface {
-            public function get(string $url, ?array $stayOn = null): Response
+            public function get(string $url, ?array $stayOn = null, array $headers = []): Response
             {
                 throw new \RuntimeException('secret detail');
             }
@@ -417,5 +422,232 @@ final class QuickScanTest extends TestCase
         $mixed = array_values(array_filter($r['findings'], fn ($x) => $x['id'] === 'mixed_content'));
         $this->assertCount(1, $mixed);
         $this->assertSame(200, mb_strlen($mixed[0]['evidence']));
+    }
+
+    public function test_source_only_when_meta_link(): void
+    {
+        $f = new FakeFetcher([]);
+        $m = new \ReflectionMethod($this->scanner($f), 'result');
+        $m->setAccessible(true);
+        $r = $m->invoke($this->scanner($f), 'https://example.com', true, [
+            new \SiteDoctor\Findings\Finding('vulnerable_plugin', 'x', ['link' => 'https://l.test/1', 'notice' => 'N']),
+            new \SiteDoctor\Findings\Finding('noindex'),
+        ], ['security' => 'checked', 'updates' => 'checked', 'speed' => 'checked', 'stability' => 'checked', 'seo' => 'checked']);
+        $by = array_column($r['findings'], null, 'id');
+        $this->assertSame(
+            ['name' => 'Wordfence Intelligence', 'link' => 'https://l.test/1', 'notice' => 'N'],
+            $by['vulnerable_plugin']['source']
+        );
+        $this->assertArrayNotHasKey('source', $by['noindex']);
+    }
+
+    private function vulnChecks(?int $builtAt = null): VulnChecks
+    {
+        $e = static fn (string $title, string $slug): array => ['title' => $title, 'from' => '*', 'from_inclusive' => true,
+            'to' => '9.9', 'to_inclusive' => true, 'patched' => '10.0', 'cvss' => 7.5,
+            'link' => 'https://wf.example/v/' . $slug, 'notice_id' => 0];
+        $path = $this->cache . '.vulns';
+        $extra = ['plugin' => ['hello' => [$e('Hello bug', 'hello')]], 'theme' => ['astra' => [$e('Astra bug', 'astra')]]];
+        file_put_contents($path, json_encode(['built_at' => $builtAt ?? time(), 'records' => 1, 'notices' => ['Wordfence notice'],
+            'core' => ['wordpress' => [$e('Core bug', 'core')]],
+            'plugin' => ['akismet' => [$e('Plugin bug', 'akismet')]] + $extra['plugin'],
+            'theme' => ['twentytwentyfour' => [$e('Theme bug', 'tt4')]] + $extra['theme']]));
+        $v = VulnIndex::load($path);
+        @unlink($path);
+        return new VulnChecks($v);
+    }
+
+    public function test_quick_scan_core_vuln_from_visible_version(): void
+    {
+        $f = new FakeFetcher(['GET https://example.com/' => Response::make(200, self::WP_HTML)]);
+        $r = $this->scanner($f, null, $this->vulnChecks())->run('example.com');
+        $this->assertSame('quick', $r['mode']);
+        $this->assertFalse($r['deep']);
+        $this->assertSame('checked', $r['vulns']);
+        $ids = array_column($r['findings'], 'id');
+        $this->assertContains('vulnerable_core', $ids);
+        $this->assertNotContains('vulnerable_plugin', $ids);
+        $row = $r['findings'][array_search('vulnerable_core', $ids, true)];
+        $this->assertSame('https://wf.example/v/core', $row['source']['link']);
+    }
+
+    public function test_vulns_not_checked_when_stale(): void
+    {
+        $f = new FakeFetcher(['GET https://example.com/' => Response::make(200, self::WP_HTML)]);
+        $r = $this->scanner($f, null, $this->vulnChecks(time() - 8 * 86400))->run('example.com');
+        $this->assertSame('not_checked', $r['vulns']);
+        $this->assertNotContains('vulnerable_core', array_column($r['findings'], 'id'));
+        $r = $this->scanner($f)->run('example.com');
+        $this->assertSame('not_checked', $r['vulns']);
+    }
+
+    public function test_deep_run_merges_inside_and_vulns(): void
+    {
+        $f = new FakeFetcher(['GET https://example.com/' => Response::make(200, self::HTML)]);
+        $d = InsideReportTest::sample();
+        $d['wp']['version'] = '6.0';
+        $d['themes']['inactive'] = [['slug' => 'twentytwentyfour', 'version' => '1.2']];
+        $r = $this->scanner($f, null, $this->vulnChecks())->run('example.com', InsideReport::fromArray($d));
+        $this->assertSame('deep', $r['mode']);
+        $this->assertTrue($r['deep']);
+        $this->assertTrue($r['is_wordpress']);
+        $this->assertSame('checked', $r['vulns']);
+        $this->assertSame('checked', $r['areas']['security']['status']);
+        $ids = array_column($r['findings'], 'id');
+        foreach (['vulnerable_core', 'vulnerable_plugin', 'vulnerable_theme'] as $id) {
+            $this->assertContains($id, $ids);
+        }
+    }
+
+    public function test_inside_evidence_wins_duplicate_id(): void
+    {
+        $f = new FakeFetcher([
+            'GET https://example.com/' => Response::make(200, self::WP_HTML),
+            'GET https://api.wordpress.org/core/version-check/1.7/' => Response::make(200, json_encode(['offers' => [['current' => '6.7.1']]])),
+        ]);
+        $d = InsideReportTest::sample();
+        $d['wp']['version'] = '6.0.1';
+        $r = $this->scanner($f)->run('example.com', InsideReport::fromArray($d));
+        $rows = array_values(array_filter($r['findings'], fn ($x) => $x['id'] === 'wp_outdated_minor' || $x['id'] === 'wp_outdated_major'));
+        $this->assertCount(1, $rows);
+        $this->assertStringContainsString('6.0.1', $rows[0]['evidence']);
+    }
+
+    public function test_quick_scan_no_visible_version_is_not_checked(): void
+    {
+        $f = new FakeFetcher(['GET https://example.com/' => Response::make(200, str_replace('<meta name="generator" content="WordPress 6.0">', '', self::WP_HTML))]);
+        $r = $this->scanner($f, null, $this->vulnChecks())->run('example.com');
+        $this->assertTrue($r['is_wordpress']);
+        $this->assertSame('not_checked', $r['vulns']);
+    }
+
+    public function test_deep_with_nothing_to_look_up_is_not_checked(): void
+    {
+        $f = new FakeFetcher(['GET https://example.com/' => Response::make(200, self::HTML)]);
+        $d = InsideReportTest::sample();
+        $d['wp']['version'] = '';
+        $d['plugins'] = [];
+        $d['themes'] = ['active' => ['slug' => 'astra', 'name' => 'Astra', 'version' => '', 'update' => null], 'inactive' => []];
+        $r = $this->scanner($f, null, $this->vulnChecks())->run('example.com', InsideReport::fromArray($d));
+        $this->assertSame('deep', $r['mode']);
+        $this->assertSame('not_checked', $r['vulns']);
+    }
+
+    public function test_inactive_plugin_and_active_theme_vulns(): void
+    {
+        $f = new FakeFetcher(['GET https://example.com/' => Response::make(200, self::HTML)]);
+        $d = InsideReportTest::sample();
+        $d['wp']['version'] = '10.5';
+        $d['plugins'] = [['slug' => 'hello', 'name' => 'Hello', 'version' => '1.0', 'active' => false, 'update' => null]];
+        $d['themes']['inactive'] = [];
+        $r = $this->scanner($f, null, $this->vulnChecks())->run('example.com', InsideReport::fromArray($d));
+        $by = [];
+        foreach ($r['findings'] as $row) {
+            $by[$row['id']] = $row;
+        }
+        $this->assertStringStartsWith('hello 1.0', $by['vulnerable_plugin']['evidence']);
+        $this->assertStringStartsWith('astra 4.6', $by['vulnerable_theme']['evidence']);
+    }
+
+    public function test_parent_theme_is_looked_up_for_vulns(): void
+    {
+        $f = new FakeFetcher(['GET https://example.com/' => Response::make(200, self::HTML)]);
+        $d = InsideReportTest::sample();
+        $d['wp']['version'] = '10.5';
+        $d['plugins'] = [];
+        $d['themes']['inactive'] = [];
+        $d['themes']['parent'] = ['slug' => 'twentytwentyfour', 'name' => 'TT4', 'version' => '1.2', 'update' => null];
+        $r = $this->scanner($f, null, $this->vulnChecks())->run('example.com', InsideReport::fromArray($d));
+        $evidence = '';
+        foreach ($r['findings'] as $row) {
+            if ($row['id'] === 'vulnerable_theme') {
+                $evidence .= $row['evidence'];
+            }
+        }
+        $this->assertStringContainsString('twentytwentyfour 1.2', $evidence);
+    }
+
+    public function test_deep_with_blocked_home_still_returns_inside_and_vuln_findings(): void
+    {
+        $f = new FakeFetcher(['GET https://example.com/' => Response::make(403, 'Forbidden')]);
+        $d = InsideReportTest::sample();
+        $d['wp']['version'] = '6.0';
+        $r = $this->scanner($f, null, $this->vulnChecks())->run('example.com', InsideReport::fromArray($d));
+        $this->assertNull($r['error']);
+        $this->assertSame('deep', $r['mode']);
+        $this->assertTrue($r['deep']);
+        $this->assertTrue($r['blocked']);
+        $this->assertTrue($r['reachable']);
+        $this->assertSame('blocked', $r['public_error']);
+        $this->assertNull($r['score']);
+        $this->assertNull($r['verdict']);
+        foreach ($r['areas'] as $area) {
+            $this->assertSame('partial', $area['status']);
+        }
+        $ids = array_column($r['findings'], 'id');
+        $this->assertContains('vulnerable_core', $ids);
+        $this->assertContains('vulnerable_plugin', $ids);
+    }
+
+    public function test_deep_with_unreachable_home_still_returns_deep_result(): void
+    {
+        $f = new FakeFetcher([
+            'GET https://example.com/' => Response::make(0, '', [], ['error' => 'timeout']),
+            'GET http://example.com/' => Response::make(0, '', [], ['error' => 'timeout']),
+        ]);
+        $r = $this->scanner($f)->run('example.com', InsideReport::fromArray(InsideReportTest::sample()));
+        $this->assertSame('deep', $r['mode']);
+        $this->assertFalse($r['reachable']);
+        $this->assertSame('unreachable', $r['public_error']);
+        $this->assertNull($r['error']);
+        $this->assertSame('not_checked', $r['vulns']);
+    }
+
+    public function test_vulns_factory_runs_once_and_only_when_scanning(): void
+    {
+        $calls = 0;
+        $vulns = function () use (&$calls) {
+            $calls++;
+            return $this->vulnChecks();
+        };
+        $f = new FakeFetcher(['GET https://example.com/' => Response::make(200, self::WP_HTML)]);
+        $scan = new QuickScan($f, Catalog::load(__DIR__ . '/../../shared/findings.json'), new WpLatest($f, $this->cache),
+            \Closure::fromCallable($vulns), fn (string $h) => ['93.184.216.34'], fn () => '2026-12-15T10:00:00Z');
+        $this->assertSame(0, $calls);
+        $scan->run('ftp://example.com');
+        $this->assertSame(0, $calls);
+        $r = $scan->run('example.com');
+        $this->assertSame(1, $calls);
+        $this->assertSame('checked', $r['vulns']);
+        $scan->run('example.com');
+        $this->assertSame(1, $calls);
+    }
+
+    public function test_blocked_home_with_clean_inside_data_has_null_score_and_verdict(): void
+    {
+        $f = new FakeFetcher(['GET https://example.com/' => Response::make(403, 'Forbidden')]);
+        $d = InsideReportTest::sample();
+        $d['plugins'] = [];
+        $r = $this->scanner($f)->run('example.com', InsideReport::fromArray($d));
+        $this->assertSame('deep', $r['mode']);
+        $this->assertNull($r['score']);
+        $this->assertNull($r['verdict']);
+        $this->assertSame('partial', $r['areas']['security']['status']);
+    }
+
+    public function test_cert_error_in_deep_mode_sets_public_error_and_null_score(): void
+    {
+        $err = Response::make(0, '', [], ['error' => 'SSL certificate problem: certificate has expired', 'errno' => 60]);
+        $f = new FakeFetcher(
+            ['GET https://example.com/' => $err],
+            ['https://example.com/' => ['valid_to' => strtotime('2026-01-01')]]
+        );
+        $r = $this->scanner($f)->run('example.com', InsideReport::fromArray(InsideReportTest::sample()));
+        $this->assertSame('deep', $r['mode']);
+        $this->assertSame('ssl_expired', $r['public_error']);
+        $this->assertNull($r['score']);
+        $this->assertNull($r['verdict']);
+        $this->assertContains('ssl_expired', array_column($r['findings'], 'id'));
+        $this->assertNull($r['error']);
     }
 }

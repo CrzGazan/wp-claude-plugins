@@ -48,4 +48,20 @@ final class SiteContextTest extends TestCase
         ]);
         $this->assertFalse((new SiteContext('https://s.com', $f))->isWordPress());
     }
+
+    public function test_subfolder_base_probes_under_the_folder_and_links_from_the_host_root(): void
+    {
+        $f = new FakeFetcher();
+        $ctx = new SiteContext('https://site.com/blog/', $f);
+        $ctx->home();
+        $ctx->fetch('/wp-json/');
+        $ctx->headAt('/blog/2026/hello/');
+        $this->assertSame([
+            'GET https://site.com/blog/',
+            'GET https://site.com/blog/wp-json/',
+            'HEAD https://site.com/blog/2026/hello/',
+        ], $f->requested());
+        $this->assertSame('https://site.com', $ctx->origin());
+        $this->assertSame(['site.com', 'www.site.com'], $f->stayOnFor('HEAD https://site.com/blog/2026/hello/'));
+    }
 }

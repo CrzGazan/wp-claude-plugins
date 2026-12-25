@@ -2,3 +2,5 @@
 scanner/vendor/
 scanner/.phpunit.result.cache
 scanner/var/
+wordpress/diagnora-site-check/vendor/
+wordpress/diagnora-site-check/.phpunit.result.cache

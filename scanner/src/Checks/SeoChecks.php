@@ -175,9 +175,9 @@ final class SeoChecks implements CheckInterface
         }
         $broken = [];
         foreach ($paths as $p) {
-            $r = $ctx->head($p);
+            $r = $ctx->headAt($p);
             if ($r->error === null && ($r->status === 404 || $r->status === 410 || $r->status >= 500)) {
-                $broken[] = $ctx->baseUrl() . $p;
+                $broken[] = $ctx->origin() . $p;
             }
         }
         return $broken;

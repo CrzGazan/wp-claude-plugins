@@ -30,9 +30,29 @@ final class CurlFetcher implements FetcherInterface
         $this->deadline = ($this->clock)() + self::SCAN_DEADLINE;
     }
 
-    public function get(string $url, ?array $stayOn = null): Response
+    /**
+     * Run a slow one-off job (such as loading an index) without it using up the scan deadline:
+     * the deadline moves later by exactly the time the job took. It never gives a fresh budget.
+     * The job must not use this fetcher: a request made inside it would also run outside
+     * the deadline. Use it only for local work, such as reading a file.
+     *
+     * @template T
+     * @param callable(): T $work
+     * @return T
+     */
+    public function outsideDeadline(callable $work): mixed
     {
-        return $this->fetch('GET', $url, '', '', $stayOn);
+        $start = ($this->clock)();
+        try {
+            return $work();
+        } finally {
+            $this->deadline += max(0.0, ($this->clock)() - $start);
+        }
+    }
+
+    public function get(string $url, ?array $stayOn = null, array $headers = []): Response
+    {
+        return $this->fetch('GET', $url, '', '', $stayOn, $headers);
     }
 
     public function head(string $url, ?array $stayOn = null): Response
@@ -83,6 +103,53 @@ final class CurlFetcher implements FetcherInterface
         }
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
         return $host !== '' && in_array($host, array_map('strtolower', $hosts), true);
+    }
+
+    /**
+     * "Name: value" lines for one hop. Empty when the hop is on another host, so a secret
+     * header never leaves the original host. Names and values with CR or LF are refused.
+     *
+     * @param array<string, string> $headers
+     * @return list<string>
+     */
+    public static function headerLines(array $headers, bool $sameHost): array
+    {
+        $lines = [];
+        foreach ($headers as $name => $value) {
+            $name = (string) $name;
+            $value = (string) $value;
+            if (preg_match('/[\r\n]/', $name . $value) === 1) {
+                throw new InvalidArgumentException('Header names and values cannot contain line breaks.');
+            }
+            $lines[] = $name . ': ' . $value;
+        }
+        return $sameHost ? $lines : [];
+    }
+
+    /**
+     * True when two URLs share one origin: same scheme, same host (case and a trailing dot
+     * ignored) and same port (80 and 443 are the defaults). Userinfo or a bad URL means false.
+     */
+    public static function sameOrigin(string $original, string $hop): bool
+    {
+        $a = self::originOf($original);
+        $b = self::originOf($hop);
+        return $a !== null && $a === $b;
+    }
+
+    private static function originOf(string $url): ?string
+    {
+        $p = parse_url($url);
+        if (!is_array($p) || isset($p['user']) || isset($p['pass'])) {
+            return null;
+        }
+        $scheme = strtolower((string) ($p['scheme'] ?? ''));
+        $host = rtrim(strtolower((string) ($p['host'] ?? '')), '.');
+        if (!in_array($scheme, ['http', 'https'], true) || $host === '') {
+            return null;
+        }
+        $port = (int) ($p['port'] ?? ($scheme === 'https' ? 443 : 80));
+        return $scheme . '://' . $host . ':' . $port;
     }
 
     /** Body cap: 2 MB for the home page, 64 KB for probes. */
@@ -138,9 +205,12 @@ final class CurlFetcher implements FetcherInterface
     }
 
     /** @param list<string>|null $stayOn probe mode: redirects only to these hosts, smaller body cap */
-    private function fetch(string $method, string $url, string $body = '', string $contentType = '', ?array $stayOn = null): Response
+    private function fetch(string $method, string $url, string $body = '', string $contentType = '', ?array $stayOn = null, array $headers = []): Response
     {
         $redirects = 0;
+        $origUrl = $url;
+        // Once a hop leaves the original origin, no later hop gets the headers.
+        $leftOrigin = false;
         while (true) {
             if ($this->outOfBudget()) {
                 return new Response(0, [], '', 0.0, 0, $url, $redirects, 'request_budget');
@@ -156,8 +226,14 @@ final class CurlFetcher implements FetcherInterface
                 return new Response(0, [], '', 0.0, 0, $url, $redirects, 'request_budget');
             }
 
+            if (!self::sameOrigin($origUrl, $url)) {
+                $leftOrigin = true;
+            }
+            $sameHost = !$leftOrigin;
+            $lines = $method === 'GET' ? self::headerLines($headers, $sameHost) : [];
+
             $this->count++;
-            $response = $this->send($method, $url, $body, $contentType, $redirects, $ips, self::maxBytes($stayOn), $leftMs);
+            $response = $this->send($method, $url, $body, $contentType, $redirects, $ips, self::maxBytes($stayOn), $leftMs, $lines);
 
             $location = $response->headers['location'] ?? null;
             $isRedirect = $response->status >= 300 && $response->status < 400 && $location !== null;
@@ -209,7 +285,7 @@ final class CurlFetcher implements FetcherInterface
         return [CURLOPT_ENCODING => ''];
     }
 
-    private function send(string $method, string $url, string $body, string $contentType, int $redirects, array $ips, int $maxBytes, int $leftMs): Response
+    private function send(string $method, string $url, string $body, string $contentType, int $redirects, array $ips, int $maxBytes, int $leftMs, array $headerLines = []): Response
     {
         $headers = [];
         $data = '';
@@ -245,6 +321,9 @@ final class CurlFetcher implements FetcherInterface
                 return strlen($chunk) > $room ? 0 : strlen($chunk);
             },
         ]);
+        if ($headerLines !== []) {
+            curl_setopt($ch, CURLOPT_HTTPHEADER, $headerLines);
+        }
         if ($method === 'HEAD') {
             curl_setopt($ch, CURLOPT_NOBODY, true);
         } elseif ($method === 'POST') {

@@ -26,6 +26,37 @@ final class UrlGuard
         return $scheme . '://' . $host . '/';
     }
 
+    private const MAX_PATH = 200;
+
+    /**
+     * Like normalize(), but keep the folder: "scheme://host/folder/". Used by the deep check,
+     * where WordPress may live in a folder such as /blog/. Query and fragment are dropped,
+     * repeated slashes are joined and a trailing slash is added. A path with "." or ".."
+     * parts, spaces, backslashes, bad escapes or odd characters is refused as invalid_url.
+     */
+    public static function normalizeWithPath(string $input): string
+    {
+        $root = self::normalize($input);
+        $input = trim($input);
+        if (!preg_match('#^[a-z][a-z0-9+.-]*://#i', $input)) {
+            $input = 'https://' . $input;
+        }
+        $path = (string) (parse_url($input, PHP_URL_PATH) ?? '');
+        $path = (string) preg_replace('#/+#', '/', '/' . $path . '/');
+        if ($path === '/') {
+            return $root;
+        }
+        $decoded = rawurldecode($path);
+        if (strlen($path) > self::MAX_PATH
+            || preg_match('#^[A-Za-z0-9._~!$&\'()*+,;=:@%/-]+$#', $path) !== 1
+            || preg_match('/%(?![0-9A-Fa-f]{2})/', $path) === 1
+            || preg_match('#(^|/)\.{1,2}(/|$)#', $decoded) === 1
+            || preg_match('#[\x00-\x1f\x7f\\\\]#', $decoded) === 1) {
+            throw new InvalidArgumentException('invalid_url');
+        }
+        return rtrim($root, '/') . $path;
+    }
+
     /**
      * Refuse private, loopback, link-local and reserved addresses and odd ports.
      * Returns the list of approved IPs (v4 and v6) so the caller can pin one.

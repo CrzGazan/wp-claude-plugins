@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace SiteDoctor\Tests\Mcp;
 
 use PHPUnit\Framework\TestCase;
+use SiteDoctor\Deep\ConnectorClient;
 use SiteDoctor\Findings\Catalog;
 use SiteDoctor\Http\Response;
 use SiteDoctor\Mcp\Server;
@@ -11,6 +12,8 @@ use SiteDoctor\QuickScan;
 use SiteDoctor\RateLimiter;
 use SiteDoctor\ResultCache;
 use SiteDoctor\ScanSlots;
+use SiteDoctor\Http\FetcherInterface;
+use SiteDoctor\Tests\Deep\InsideReportTest;
 use SiteDoctor\Tests\Fakes\FakeFetcher;
 use SiteDoctor\WpLatest;
 
@@ -19,6 +22,7 @@ final class ServerTest extends TestCase
     private string $dir;
     private FakeFetcher $fetcher;
     private RateLimiter $limiter;
+    private RateLimiter $callbacks;
     private ResultCache $cache;
     private ScanSlots $slots;
     private Server $server;
@@ -37,13 +41,15 @@ final class ServerTest extends TestCase
             $this->fetcher,
             Catalog::load(__DIR__ . '/../../findings.json'),
             new WpLatest($this->fetcher, $this->dir . '/wp.json'),
+            null,
             fn (string $h) => ['93.184.216.34'],
             fn () => '2026-12-15T10:00:00Z',
         );
         $this->limiter = new RateLimiter($this->dir . '/rate');
+        $this->callbacks = new RateLimiter($this->dir . '/callback', null, null, null, 20, 40, RateLimiter::NO_LIMIT);
         $this->cache = new ResultCache($this->dir . '/cache');
         $this->slots = new ScanSlots($this->dir . '/slots');
-        $this->server = new Server($scan, $this->limiter, $this->cache, $this->slots, fn (string $h) => ['93.184.216.34']);
+        $this->server = new Server($scan, $this->limiter, $this->cache, $this->slots, new ConnectorClient($this->fetcher), $this->callbacks, fn (string $h) => ['93.184.216.34']);
     }
 
     protected function tearDown(): void
@@ -79,7 +85,7 @@ final class ServerTest extends TestCase
             'params' => ['protocolVersion' => '2025-03-26']]);
         $this->assertSame('2025-03-26', $r['result']['protocolVersion']);
         $this->assertSame('wp-site-doctor', $r['result']['serverInfo']['name']);
-        $this->assertSame('0.1.0', $r['result']['serverInfo']['version']);
+        $this->assertSame('0.2.4', $r['result']['serverInfo']['version']);
         $this->assertArrayHasKey('tools', $r['result']['capabilities']);
         $r = $this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'initialize',
             'params' => ['protocolVersion' => '1999-01-01']]);
@@ -100,14 +106,187 @@ final class ServerTest extends TestCase
         $this->assertStringContainsString('"result":{}', $r['body']);
     }
 
-    public function test_tools_list_has_quick_scan(): void
+    public function test_tools_list_has_both_tools_with_annotations(): void
     {
         $r = $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list']);
         $tools = $r['result']['tools'];
-        $this->assertCount(1, $tools);
-        $this->assertSame('quick_scan', $tools[0]['name']);
+        $this->assertCount(2, $tools);
+        $this->assertSame(['quick_scan', 'deep_scan'], array_column($tools, 'name'));
         $this->assertSame(['url'], $tools[0]['inputSchema']['required']);
         $this->assertSame('string', $tools[0]['inputSchema']['properties']['url']['type']);
+        $this->assertSame(['url', 'code'], $tools[1]['inputSchema']['required']);
+        $this->assertSame('string', $tools[1]['inputSchema']['properties']['code']['type']);
+        $this->assertSame('WP Site Doctor deep check', $tools[1]['title']);
+        foreach ($tools as $t) {
+            $this->assertTrue($t['annotations']['readOnlyHint']);
+            $this->assertTrue($t['annotations']['openWorldHint']);
+        }
+    }
+
+    public function test_server_version_0_2_0(): void
+    {
+        $r = $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => []]);
+        $this->assertSame('0.2.4', $r['result']['serverInfo']['version']);
+    }
+
+    private const CODE = 'SECRETCODE_abc-123';
+    private const PRETTY = 'GET https://example.com/wp-json/site-doctor/v1/report';
+
+    private function deep(string $url, mixed $code): array
+    {
+        return $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+            'params' => ['name' => 'deep_scan', 'arguments' => ['url' => $url, 'code' => $code]]]);
+    }
+
+    private function withReport(): void
+    {
+        $this->fetcher = new FakeFetcher([
+            'GET https://example.com/' => Response::make(200, self::HTML),
+            self::PRETTY => Response::make(200, json_encode(InsideReportTest::sample())),
+        ]);
+        $this->rebuild();
+    }
+
+    private function rebuild(?FetcherInterface $connectorFetcher = null, ?RateLimiter $callbacks = null, mixed $vulns = null): void
+    {
+        $scan = new QuickScan(
+            $this->fetcher,
+            Catalog::load(__DIR__ . '/../../findings.json'),
+            new WpLatest($this->fetcher, $this->dir . '/wp-deep.json'),
+            $vulns,
+            fn (string $h) => ['93.184.216.34'],
+            fn () => '2026-12-15T10:00:00Z',
+        );
+        $this->server = new Server($scan, $this->limiter, $this->cache, $this->slots,
+            new ConnectorClient($connectorFetcher ?? $this->fetcher), $callbacks ?? $this->callbacks, fn (string $h) => ['93.184.216.34']);
+    }
+
+    public function test_deep_scan_happy_path_mode_deep(): void
+    {
+        $this->withReport();
+        $r = $this->deep('example.com', self::CODE)['result'];
+        $this->assertFalse($r['isError']);
+        $res = $r['structuredContent'];
+        $this->assertSame('deep', $res['mode']);
+        $this->assertTrue($res['deep']);
+        $this->assertNull($res['error']);
+        $this->assertFalse($res['cached']);
+        $this->assertSame(self::PRETTY, $this->fetcher->requested()[0]);
+        $this->assertStringNotContainsString(self::CODE, json_encode($r));
+    }
+
+    public function test_deep_scan_bad_code_no_charge_no_public_scan(): void
+    {
+        $this->fetcher = new FakeFetcher([
+            self::PRETTY => Response::make(401, json_encode(['code' => 'wpsdc_code_invalid'])),
+        ]);
+        $this->rebuild();
+        $r = $this->deep('example.com', self::CODE)['result'];
+        $this->assertFalse($r['isError']);
+        $this->assertSame('code_invalid', $r['structuredContent']['error']);
+        $this->assertFalse($r['structuredContent']['deep']);
+        $this->assertSame([self::PRETTY], $this->fetcher->requested());
+        $this->assertTrue($this->limiter->allow('example.com', ['93.184.216.34']));
+        for ($i = 0; $i < 4; $i++) {
+            $this->assertTrue($this->limiter->allow('example.com', ['93.184.216.34']));
+        }
+    }
+
+    /** @return array<string, array{mixed}> */
+    public static function badCodes(): array
+    {
+        return [
+            'empty' => [''], 'not a string' => [12345], 'null' => [null], 'array' => [['a']],
+            'too long' => [str_repeat('a', 101)], 'bad charset' => ['abc def'], 'slash' => ['abc/def'], 'newline' => ["abc\n"],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('badCodes')]
+    public function test_deep_scan_malformed_code_makes_no_call_and_no_charge(mixed $code): void
+    {
+        $this->withReport();
+        $r = $this->deep('example.com', $code)['result'];
+        $this->assertSame('code_invalid', $r['structuredContent']['error']);
+        $this->assertSame(0, $this->fetcher->count());
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertTrue($this->limiter->allow('example.com', ['93.184.216.34']));
+        }
+    }
+
+    public function test_deep_scan_never_cached(): void
+    {
+        $this->withReport();
+        $this->deep('example.com', self::CODE);
+        $this->assertNull($this->cache->get('https://example.com/'));
+        // A quick scan afterwards is not served from a deep result.
+        $q = $this->call('example.com')['result']['structuredContent'];
+        $this->assertSame('quick', $q['mode']);
+        // A cached quick result does not answer a deep call.
+        $before = $this->fetcher->count();
+        $d = $this->deep('example.com', self::CODE)['result']['structuredContent'];
+        $this->assertSame('deep', $d['mode']);
+        $this->assertGreaterThan($before, $this->fetcher->count());
+    }
+
+    public function test_deep_scan_rest_blocked_passthrough(): void
+    {
+        $this->fetcher = new FakeFetcher([self::PRETTY => Response::make(403, 'Forbidden')]);
+        $this->rebuild();
+        $r = $this->deep('example.com', self::CODE)['result'];
+        $this->assertFalse($r['isError']);
+        $this->assertSame('rest_blocked', $r['structuredContent']['error']);
+        $this->assertFalse($r['structuredContent']['deep']);
+        $this->assertNull($r['structuredContent']['score']);
+        $this->assertSame([self::PRETTY], $this->fetcher->requested());
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertTrue($this->limiter->allow('example.com', ['93.184.216.34']));
+        }
+    }
+
+    public function test_deep_scan_site_password_is_no_charge_failure(): void
+    {
+        $this->fetcher = new FakeFetcher([self::PRETTY => Response::make(401, '<html>401</html>', ['WWW-Authenticate' => 'Basic realm="HTTP Auth"'])]);
+        $this->rebuild();
+        $r = $this->deep('example.com', self::CODE)['result'];
+        $this->assertFalse($r['isError']);
+        $this->assertSame('site_password', $r['structuredContent']['error']);
+        $this->assertFalse($r['structuredContent']['deep']);
+        $this->assertNull($r['structuredContent']['score']);
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertTrue($this->limiter->allow('example.com', ['93.184.216.34']));
+        }
+    }
+
+    public function test_deep_scan_busy(): void
+    {
+        $this->withReport();
+        $held = [];
+        for ($i = 0; $i < 5; $i++) {
+            $held[] = $this->slots->acquire();
+        }
+        $r = $this->deep('example.com', self::CODE)['result'];
+        $this->assertTrue($r['isError']);
+        $this->assertStringContainsString('Busy', $r['content'][0]['text']);
+        $this->assertSame(0, $this->fetcher->count());
+        foreach ($held as $h) {
+            $this->slots->release($h);
+        }
+        $this->assertFalse($this->deep('example.com', self::CODE)['result']['isError']);
+    }
+
+    public function test_deep_scan_invalid_url_and_private_address(): void
+    {
+        $this->withReport();
+        $r = $this->deep('ftp://example.com', self::CODE)['result'];
+        $this->assertSame('invalid_url', $r['structuredContent']['error']);
+        $this->assertSame(0, $this->fetcher->count());
+        $server = new Server(new QuickScan($this->fetcher, Catalog::load(__DIR__ . '/../../findings.json'),
+            new WpLatest($this->fetcher, $this->dir . '/wp-p.json')), $this->limiter, $this->cache, $this->slots,
+            new ConnectorClient($this->fetcher), $this->callbacks, fn (string $h) => ['10.0.0.1']);
+        $res = json_decode($server->handle('POST', json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+            'params' => ['name' => 'deep_scan', 'arguments' => ['url' => 'example.com', 'code' => self::CODE]]]))['body'], true);
+        $this->assertSame('private_address', $res['result']['structuredContent']['error']);
+        $this->assertSame(0, $this->fetcher->count());
     }
 
     public function test_tool_description_has_no_em_dash(): void
@@ -166,9 +345,10 @@ final class ServerTest extends TestCase
             $f,
             Catalog::load(__DIR__ . '/../../findings.json'),
             new WpLatest($f, $this->dir . '/wp2.json'),
+            null,
             fn (string $h) => ['93.184.216.34'],
         );
-        $server = new Server($scan, $this->limiter, $this->cache, $this->slots, fn (string $h) => ['93.184.216.34']);
+        $server = new Server($scan, $this->limiter, $this->cache, $this->slots, new ConnectorClient($this->fetcher), $this->callbacks, fn (string $h) => ['93.184.216.34']);
         $r = json_decode($server->handle('POST', json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
             'params' => ['name' => 'quick_scan', 'arguments' => ['url' => 'bad.com']]]))['body'], true);
         $ids = array_column($r['result']['structuredContent']['findings'], 'id');
@@ -340,9 +520,10 @@ final class ServerTest extends TestCase
             $this->fetcher,
             Catalog::load(__DIR__ . '/../../findings.json'),
             new WpLatest($this->fetcher, $this->dir . '/wp3.json'),
+            null,
             fn (string $h) => false,
         );
-        $server = new Server($scan, $this->limiter, $this->cache, $this->slots, fn (string $h) => false);
+        $server = new Server($scan, $this->limiter, $this->cache, $this->slots, new ConnectorClient($this->fetcher), $this->callbacks, fn (string $h) => false);
         $r = json_decode($server->handle('POST', json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
             'params' => ['name' => 'quick_scan', 'arguments' => ['url' => 'nowhere.example']]]))['body'], true);
         $this->assertSame('dns_failed', $r['result']['structuredContent']['error']);
@@ -376,10 +557,11 @@ final class ServerTest extends TestCase
             $this->fetcher,
             Catalog::load(__DIR__ . '/../../findings.json'),
             new WpLatest($this->fetcher, $this->dir . '/wp4.json'),
+            null,
             $resolver,
             fn () => '2026-12-15T10:00:00Z',
         );
-        $server = new Server($scan, $this->limiter, $this->cache, $this->slots, $resolver);
+        $server = new Server($scan, $this->limiter, $this->cache, $this->slots, new ConnectorClient($this->fetcher), $this->callbacks, $resolver);
         $r = json_decode($server->handle('POST', json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
             'params' => ['name' => 'quick_scan', 'arguments' => ['url' => 'example.com']]]))['body'], true);
         $res = $r['result'];
@@ -401,6 +583,7 @@ final class ServerTest extends TestCase
             $this->fetcher,
             Catalog::load(__DIR__ . '/../../findings.json'),
             new WpLatest($this->fetcher, $this->dir . '/wp5.json'),
+            null,
             fn (string $h) => false,
             fn () => '2026-12-15T10:00:00Z',
         );
@@ -413,9 +596,10 @@ final class ServerTest extends TestCase
             $this->fetcher,
             Catalog::load(__DIR__ . '/../../findings.json'),
             new WpLatest($this->fetcher, $this->dir . '/wp6.json'),
+            null,
             fn (string $h) => ['93.184.216.34'],
             fn () => '2026-12-15T10:00:00Z',
-        ), $this->limiter, $this->cache, $this->slots, function (string $h): array {
+        ), $this->limiter, $this->cache, $this->slots, new ConnectorClient($this->fetcher), $this->callbacks, function (string $h): array {
             throw new \RuntimeException('secret detail');
         });
         $body = $server->handle('POST', json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
@@ -431,5 +615,231 @@ final class ServerTest extends TestCase
     {
         $src = (string) file_get_contents(__DIR__ . '/../../public/index.php');
         $this->assertStringContainsString("catch (\\Throwable \$e) {\n    error_log(", $src);
+    }
+
+    private function assertScanQuotaUntouched(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertTrue($this->limiter->allow('example.com', ['93.184.216.34']));
+        }
+    }
+
+    public function test_callback_limiter_refusal_means_no_outbound_request(): void
+    {
+        $this->fetcher = new FakeFetcher([self::PRETTY => Response::make(401, json_encode(['code' => 'wpsdc_code_invalid']))]);
+        $this->rebuild(null, new RateLimiter($this->dir . '/cb1', null, null, null, 2, 40, RateLimiter::NO_LIMIT));
+        $this->deep('example.com', self::CODE);
+        $this->deep('example.com', self::CODE);
+        $this->assertSame(2, $this->fetcher->count());
+        $r = $this->deep('example.com', self::CODE)['result'];
+        $this->assertTrue($r['isError']);
+        $this->assertStringContainsString('checked a lot', $r['content'][0]['text']);
+        $this->assertSame(2, $this->fetcher->count());
+        // the slot was released
+        $this->assertNotNull($this->slots->acquire());
+    }
+
+    public function test_global_callback_refusal_text(): void
+    {
+        $this->fetcher = new FakeFetcher([]);
+        $this->rebuild(null, new RateLimiter($this->dir . '/cb2', null, null, null, 20, 40, 0));
+        $r = $this->deep('example.com', self::CODE)['result'];
+        $this->assertStringContainsString('Many sites', $r['content'][0]['text']);
+        $this->assertSame(0, $this->fetcher->count());
+    }
+
+    public function test_rejected_code_charges_callback_limiter_not_scan_limiter(): void
+    {
+        $this->fetcher = new FakeFetcher([self::PRETTY => Response::make(401, json_encode(['code' => 'wpsdc_code_invalid']))]);
+        $cb = new RateLimiter($this->dir . '/cb3', null, null, null, 2, 40, RateLimiter::NO_LIMIT);
+        $this->rebuild(null, $cb);
+        $this->deep('example.com', self::CODE);
+        $this->assertScanQuotaUntouched();
+        $this->assertTrue($cb->allow('example.com', ['93.184.216.34']));
+        $this->assertFalse($cb->allow('example.com', ['93.184.216.34']), 'one rejected call plus one allow used the budget of 2');
+    }
+
+    public function test_malformed_code_charges_no_limiter(): void
+    {
+        $this->withReport();
+        $cb = new RateLimiter($this->dir . '/cb4', null, null, null, 1, 40, RateLimiter::NO_LIMIT);
+        $this->rebuild(null, $cb);
+        $this->deep('example.com', 'bad code');
+        $this->assertTrue($cb->allow('example.com', ['93.184.216.34']));
+    }
+
+    public function test_scan_limiter_refusal_on_deep_path(): void
+    {
+        $this->withReport();
+        for ($i = 0; $i < 5; $i++) {
+            $this->limiter->allow('example.com', ['93.184.216.34']);
+        }
+        $r = $this->deep('example.com', self::CODE)['result'];
+        $this->assertTrue($r['isError']);
+        $this->assertStringContainsString('checked a lot', $r['content'][0]['text']);
+        $this->assertSame([self::PRETTY], $this->fetcher->requested());
+        $this->assertNull($this->cache->get('https://example.com/'));
+        for ($i = 0; $i < 5; $i++) {
+            $held[] = $this->slots->acquire();
+            $this->assertNotNull($held[$i]);
+        }
+    }
+
+    public function test_successful_deep_scan_charges_scan_limiter_once(): void
+    {
+        $this->withReport();
+        $this->deep('example.com', self::CODE);
+        for ($i = 0; $i < 4; $i++) {
+            $this->assertTrue($this->limiter->allow('example.com', ['93.184.216.34']));
+        }
+        $this->assertFalse($this->limiter->allow('example.com', ['93.184.216.34']));
+    }
+
+    public function test_connector_exception_is_internal_error_and_releases_slot(): void
+    {
+        $this->withReport();
+        $throwing = new class implements FetcherInterface {
+            public function get(string $url, ?array $stayOn = null, array $headers = []): Response
+            {
+                throw new \RuntimeException('boom ' . ($headers['X-Site-Doctor-Code'] ?? ''));
+            }
+            public function head(string $url, ?array $stayOn = null): Response { throw new \RuntimeException('x'); }
+            public function post(string $url, string $body, string $contentType): Response { throw new \RuntimeException('x'); }
+            public function certInfo(string $url): ?array { return null; }
+            public function count(): int { return 0; }
+        };
+        $this->rebuild($throwing);
+        $r = $this->deep('example.com', self::CODE)['result'];
+        $this->assertSame('internal_error', $r['structuredContent']['error']);
+        $this->assertStringNotContainsString(self::CODE, json_encode($r));
+        $this->assertScanQuotaUntouched();
+        $this->assertSame(0, $this->fetcher->count());
+        $this->assertNotNull($this->slots->acquire());
+    }
+
+    /** @return array<string, array{Response[], string}> */
+    public static function connectorErrors(): array
+    {
+        $bad = fn (string $c) => Response::make(401, json_encode(['code' => $c]));
+        return [
+            'code_expired' => [[self::PRETTY => $bad('wpsdc_code_expired')], 'code_expired'],
+            'connector_missing' => [[], 'connector_missing'],
+            'connector_redirected' => [[self::PRETTY => Response::make(200, '{}', [], ['finalUrl' => 'https://evil.example/x'])], 'connector_redirected'],
+            'connector_error' => [[self::PRETTY => Response::make(500, 'oops')], 'connector_error'],
+        ];
+    }
+
+    /** @param array<string, Response> $routes */
+    #[\PHPUnit\Framework\Attributes\DataProvider('connectorErrors')]
+    public function test_deep_scan_connector_errors_pass_through_without_charge(array $routes, string $error): void
+    {
+        $this->fetcher = new FakeFetcher($routes);
+        $this->rebuild();
+        $r = $this->deep('example.com', self::CODE)['result'];
+        $this->assertFalse($r['isError']);
+        $this->assertSame($error, $r['structuredContent']['error']);
+        $this->assertFalse($r['structuredContent']['deep']);
+        $this->assertScanQuotaUntouched();
+        $this->assertNotContains('GET https://example.com/', $this->fetcher->requested());
+    }
+
+    public function test_vulnerability_index_loads_only_for_a_real_scan(): void
+    {
+        $loads = 0;
+        $factory = function () use (&$loads) {
+            $loads++;
+            return null;
+        };
+        $this->fetcher = new FakeFetcher([
+            'GET https://example.com/' => Response::make(200, self::HTML),
+            self::PRETTY => Response::make(200, json_encode(InsideReportTest::sample())),
+        ]);
+        $this->rebuild(null, null, \Closure::fromCallable($factory));
+        $this->deep('example.com', 'bad code');
+        $this->deep('example.com', '');
+        $this->deep('ftp://example.com', self::CODE);
+        $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'nope']]);
+        $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'quick_scan', 'arguments' => []]]);
+        $this->assertSame(0, $loads);
+        for ($i = 0; $i < 5; $i++) {
+            $this->limiter->allow('example.com', ['93.184.216.34']);
+        }
+        $this->deep('example.com', self::CODE); // scan limiter refuses
+        $this->assertSame(0, $loads);
+    }
+
+    public function test_vulnerability_index_loads_once_for_a_scan_and_not_for_cache_hits(): void
+    {
+        $loads = 0;
+        $factory = function () use (&$loads) {
+            $loads++;
+            return null;
+        };
+        $this->rebuild(null, null, \Closure::fromCallable($factory));
+        $this->call('example.com');
+        $this->assertSame(1, $loads);
+        $this->call('example.com'); // cache hit
+        $this->assertSame(1, $loads);
+    }
+
+    public function test_deep_scan_of_a_subfolder_site_calls_the_connector_in_that_folder(): void
+    {
+        $report = Response::make(200, json_encode(InsideReportTest::sample()));
+        $this->fetcher = new FakeFetcher([
+            'GET https://example.com/blog/' => Response::make(200, self::HTML),
+            'GET https://example.com/blog/wp-json/site-doctor/v1/report' => $report,
+        ]);
+        $this->rebuild();
+        $res = $this->deep('https://Example.com/blog/', self::CODE)['result']['structuredContent'];
+        $this->assertSame('deep', $res['mode']);
+        $this->assertNull($res['error']);
+        $this->assertSame('https://example.com/blog/', $res['url']);
+        $req = $this->fetcher->requested();
+        $this->assertSame('GET https://example.com/blog/wp-json/site-doctor/v1/report', $req[0]);
+        $this->assertContains('GET https://example.com/blog/', $req);
+        $this->assertNotContains('GET https://example.com/', $req);
+        $this->assertNotContains(self::PRETTY, $req);
+        // The limits stay per host.
+        for ($i = 0; $i < 4; $i++) {
+            $this->assertTrue($this->limiter->allow('example.com', ['93.184.216.34']));
+        }
+        $this->assertFalse($this->limiter->allow('example.com', ['93.184.216.34']));
+    }
+
+    public function test_deep_scan_of_a_subfolder_site_falls_back_to_rest_route_in_that_folder(): void
+    {
+        $this->fetcher = new FakeFetcher([
+            'GET https://example.com/blog/' => Response::make(200, self::HTML),
+            'GET https://example.com/blog/?rest_route=/site-doctor/v1/report' => Response::make(200, json_encode(InsideReportTest::sample())),
+        ]);
+        $this->rebuild();
+        $res = $this->deep('example.com/blog', self::CODE)['result']['structuredContent'];
+        $this->assertNull($res['error']);
+        $this->assertSame([
+            'GET https://example.com/blog/wp-json/site-doctor/v1/report',
+            'GET https://example.com/blog/?rest_route=/site-doctor/v1/report',
+        ], array_slice($this->fetcher->requested(), 0, 2));
+    }
+
+    public function test_deep_scan_with_a_bad_folder_is_invalid_url_without_a_call(): void
+    {
+        $this->withReport();
+        $res = $this->deep('https://example.com/blog/../x/', self::CODE)['result']['structuredContent'];
+        $this->assertSame('invalid_url', $res['error']);
+        $this->assertSame(0, $this->fetcher->count());
+    }
+
+    public function test_quick_scan_still_checks_the_host_root(): void
+    {
+        $this->call('https://example.com/blog/');
+        $this->assertSame('GET https://example.com/', $this->fetcher->requested()[0]);
+        $this->assertNotNull($this->cache->get('https://example.com/'));
+    }
+
+    public function test_index_builds_the_callback_limiter_without_a_global_cap(): void
+    {
+        $src = (string) file_get_contents(__DIR__ . '/../../public/index.php');
+        $this->assertStringContainsString("new RateLimiter(\$var . '/callback', null, null, null, 20, 40, RateLimiter::NO_LIMIT)", $src);
+        $this->assertStringContainsString("new RateLimiter(\$var . '/rate')", $src);
     }
 }

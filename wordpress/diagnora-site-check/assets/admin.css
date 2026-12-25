@@ -1,0 +1,1144 @@
+/**
+ * Diagnora Site Check admin screen.
+ *
+ * The look is ported from the VECTO Cache admin design (VECTO Cache 1.11.3, GPL,
+ * published here with VECTO's approval): tokens, app grid, sidebar, nav, hero,
+ * buttons, badges, summary cards, cards, audit findings, notices, safety note and
+ * key-value tables. Selectors are re-scoped from .vecto-cache-admin to .vecto-sd-admin.
+ * Only the rules this screen uses were kept. The block at the end is layout only
+ * for this screen and uses the same tokens.
+ */
+#wpcontent{
+  padding-left:0;
+}
+.vecto-sd-admin{
+  margin:0;
+  --vecto-red:#ca1d00;
+  --vecto-red-hover:#a91800;
+  --vecto-red-soft:rgba(202,29,0,.12);
+  --vecto-red-border:rgba(202,29,0,.34);
+  --vecto-green:#24c46b;
+  --vecto-bg:#121212;
+  --vecto-panel:#1f1f1f;
+  --vecto-panel-2:#2a2a2a;
+  --vecto-border:rgba(255,255,255,.1);
+  --vecto-text:#f5f5f5;
+  --vecto-muted:#bdbdbd;
+  color:var(--vecto-text);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+.vecto-sd-admin *{
+  box-sizing:border-box;
+}
+.vecto-app{
+  min-height:calc(100vh - 32px);
+  display:grid;
+  grid-template-columns:270px minmax(0,1fr);
+  background:radial-gradient(circle at 78% 0%,rgba(202,29,0,.18),transparent 34%),var(--vecto-bg);
+}
+.vecto-sidebar{
+  background:rgba(0,0,0,.42);
+  border-right:1px solid var(--vecto-border);
+  padding:22px 16px;
+  display:flex;
+  flex-direction:column;
+  gap:20px;
+}
+.vecto-sidebar-brand,
+.vecto-sidebar-footer,
+.vecto-hero-title{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.vecto-sidebar-logo{
+  width:42px;
+  height:42px;
+}
+.vecto-footer-logo,
+.vecto-hero-logo{
+  display:block;
+  width:46px;
+  height:46px;
+  object-fit:contain;
+}
+.vecto-sidebar-brand span{
+  color:#fff;
+  font-weight:850;
+  font-size:18px;
+}
+.vecto-nav{
+  display:grid;
+  gap:8px;
+}
+.vecto-nav-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:14px;
+  padding:13px 13px;
+  border-radius:13px;
+  color:var(--vecto-text);
+  text-decoration:none;
+  border:1px solid transparent;
+  transition:background .16s,color .16s,border-color .16s;
+}
+.vecto-nav-label{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+.vecto-nav-label .vecto-icon{
+  width:18px;
+  height:18px;
+  color:currentColor;
+}
+.vecto-nav-item:hover,
+.vecto-nav-item:focus{
+  color:var(--vecto-red);
+  background:rgba(255,255,255,.055);
+  border-color:var(--vecto-red-border);
+  box-shadow:none;
+}
+.vecto-nav-item.is-active{
+  background:var(--vecto-red);
+  color:#fff;
+  box-shadow:0 14px 24px rgba(202,29,0,.24);
+}
+.vecto-nav-item.is-active .vecto-icon,
+.vecto-nav-item.is-active:hover .vecto-icon{
+  color:#fff;
+}
+.vecto-nav-item.is-active:hover{
+  color:#fff;
+  background:var(--vecto-red-hover);
+}
+.vecto-nav-item b{
+  margin-left:auto;
+}
+.vecto-badge{
+  display:inline-flex;
+  align-items:center;
+  border-radius:999px;
+  padding:4px 9px;
+  font-size:11px;
+  line-height:1;
+  font-weight:800;
+  background:rgba(255,255,255,.1);
+  color:#fff;
+  border:1px solid rgba(255,255,255,.12);
+  vertical-align:middle;
+}
+.vecto-sidebar-footer{
+  margin-top:auto;
+  color:var(--vecto-muted);
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  font-size:10px;
+}
+.vecto-main{
+  padding:28px;
+  min-width:0;
+}
+.vecto-hero{
+  display:flex;
+  justify-content:space-between;
+  gap:24px;
+  align-items:center;
+  margin-bottom:24px;
+}
+.vecto-hero h1{
+  margin:0;
+  color:#fff;
+  font-size:38px;
+  line-height:1;
+  font-weight:850;
+}
+.vecto-hero h1 span{
+  color:var(--vecto-red);
+}
+.vecto-hero p,
+.vecto-card-head p,
+.vecto-summary-card small,
+.vecto-muted{
+  color:var(--vecto-muted);
+}
+.vecto-actions{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.vecto-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:42px;
+  padding:10px 16px;
+  border-radius:12px;
+  border:1px solid var(--vecto-red-border);
+  text-decoration:none;
+  font-weight:800;
+  cursor:pointer;
+  transition:background .16s,color .16s,border-color .16s;
+}
+.vecto-button .vecto-icon{
+  width:18px;
+  height:18px;
+  color:currentColor;
+}
+.vecto-button-primary{
+  background:var(--vecto-red);
+  color:#fff;
+}
+.vecto-button-primary .vecto-icon{
+  color:#fff;
+}
+.vecto-button-primary:hover,
+.vecto-button-primary:focus{
+  background:var(--vecto-red-hover);
+  color:#FFFFFFDD;
+  border-color:var(--vecto-red-hover);
+}
+.vecto-button-primary:hover .vecto-icon,
+.vecto-button-primary:focus .vecto-icon{
+  color:#FFFFFFDD;
+}
+.vecto-button-secondary,
+.vecto-button-ghost{
+  background:rgba(255,255,255,.04);
+  color:#fff;
+}
+.vecto-button-secondary:hover,
+.vecto-button-secondary:focus,
+.vecto-button-ghost:hover,
+.vecto-button-ghost:focus{
+  color:var(--vecto-red);
+  border-color:var(--vecto-red);
+  background:rgba(202,29,0,.08);
+}
+.vecto-button-secondary:hover .vecto-icon,
+.vecto-button-ghost:hover .vecto-icon{
+  color:var(--vecto-red);
+}
+.vecto-button-danger{
+  background:transparent;
+  color:#fff;
+}
+.vecto-button-danger:hover{
+  color:var(--vecto-red);
+  border-color:var(--vecto-red);
+}
+.vecto-grid{
+  display:grid;
+  gap:16px;
+}
+.vecto-grid-4{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.vecto-summary-card,
+.vecto-card,
+.vecto-notice{
+  background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.03));
+  border:1px solid var(--vecto-border);
+  border-radius:20px;
+  box-shadow:0 20px 45px rgba(0,0,0,.18);
+}
+.vecto-summary-card{
+  position:relative;
+  padding:22px;
+  min-height:172px;
+}
+.vecto-summary-card p{
+  margin:16px 0 10px;
+  color:var(--vecto-muted);
+  font-weight:800;
+}
+.vecto-summary-card h2{
+  margin:0 0 12px;
+  color:#fff;
+  font-size:24px;
+}
+.vecto-floating-badge{
+  position:absolute;
+  right:16px;
+  top:16px;
+}
+.vecto-summary-icon,
+.vecto-setting-icon{
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:var(--vecto-red-soft);
+  border:1px solid var(--vecto-red-border);
+  color:var(--vecto-red);
+  flex:0 0 auto;
+}
+.vecto-summary-icon .vecto-icon,
+.vecto-setting-icon .vecto-icon{
+  width:22px;
+  height:22px;
+  color:currentColor;
+}
+.vecto-two-col{
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(320px,.8fr);
+  gap:16px;
+}
+.vecto-card{
+  padding:22px;
+}
+.vecto-card-head{
+  margin-bottom:18px;
+}
+.vecto-card-head h2{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:0;
+  color:#fff;
+  font-size:22px;
+}
+.vecto-card-head h2 .vecto-icon{
+  color:var(--vecto-red);
+}
+.vecto-card-head p{
+  margin:8px 0 0;
+}
+.vecto-switch{
+  position:relative;
+  display:inline-flex;
+  width:54px;
+  height:30px;
+  flex:0 0 auto;
+}
+.vecto-switch input{
+  position:absolute;
+  opacity:0;
+}
+.vecto-switch span{
+  position:absolute;
+  inset:0;
+  border-radius:999px;
+  background:rgba(255,255,255,.15);
+  border:1px solid var(--vecto-border);
+  transition:.16s;
+}
+.vecto-switch span:before{
+  content:"";
+  position:absolute;
+  width:24px;
+  height:24px;
+  left:2px;
+  top:2px;
+  border-radius:50%;
+  background:#ddd;
+  transition:.16s;
+}
+.vecto-switch input:checked+span{
+  background:var(--vecto-red);
+  border-color:var(--vecto-red);
+}
+.vecto-switch input:checked+span:before{
+  transform:translateX(24px);
+  background:#fff;
+}
+.vecto-input{
+  width:100%;
+  background:rgba(0,0,0,.42);
+  border:1px solid var(--vecto-border);
+  border-radius:12px;
+  color:#fff;
+  padding:12px 14px;
+  font-size:14px;
+  line-height:1.5;
+}
+.vecto-input::placeholder{
+  color:rgba(255,255,255,.35);
+}
+.vecto-card-foot,
+.vecto-locked-panel,
+.vecto-license-status{
+  margin-top:16px;
+  border:1px solid var(--vecto-border);
+  background:rgba(255,255,255,.05);
+  border-radius:14px;
+  padding:14px;
+  color:var(--vecto-muted);
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+.vecto-license-status.is-active{
+  border-color:rgba(36,196,107,.5);
+  background:rgba(36,196,107,.1);
+  color:#dfffe9;
+}
+.vecto-kv{
+  width:100%;
+  border-collapse:collapse;
+}
+.vecto-kv th,
+.vecto-kv td{
+  border-bottom:1px solid var(--vecto-border);
+  padding:10px;
+  text-align:left;
+}
+.vecto-kv th{
+  color:var(--vecto-muted);
+  font-weight:600;
+}
+.vecto-kv td{
+  color:#fff;
+}
+.vecto-events{
+  margin-top:18px;
+}
+.vecto-events ul{
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.vecto-events li{
+  display:flex;
+  gap:14px;
+  border-top:1px solid var(--vecto-border);
+  padding:12px 0;
+}
+.vecto-events li span{
+  color:var(--vecto-muted);
+  min-width:150px;
+}
+.vecto-step{
+  border:1px solid var(--vecto-border);
+  border-radius:14px;
+  padding:16px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  background:rgba(0,0,0,.18);
+}
+.vecto-step b{
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  background:var(--vecto-red);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  color:#fff;
+}
+.vecto-panel{
+  border:1px solid var(--vecto-border);
+  border-radius:16px;
+  padding:16px;
+  background:rgba(0,0,0,.18);
+}
+.vecto-notice{
+  padding:12px 16px;
+  margin:0 0 18px;
+  border-left:4px solid var(--vecto-red);
+}
+.is-compact .vecto-main{
+  padding:18px;
+}
+.is-compact .vecto-card,
+.is-compact .vecto-summary-card{
+  padding:16px;
+}
+.is-compact .vecto-hero{
+  margin-bottom:16px;
+}
+.is-compact .vecto-summary-card{
+  min-height:140px;
+}
+@media (max-width:1200px){
+  .vecto-grid-4{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .vecto-two-col{
+    grid-template-columns:1fr;
+  }
+  .vecto-hero{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+}
+@media (max-width:782px){
+  .vecto-app{
+    grid-template-columns:1fr;
+  }
+  .vecto-sidebar{
+    position:relative;
+  }
+  .vecto-main{
+    padding:18px;
+  }
+  .vecto-grid-4{
+    grid-template-columns:1fr;
+  }
+}
+.vecto-sd-admin .vecto-icon{
+  display:inline-block;
+  width:20px;
+  height:20px;
+  min-width:20px;
+  max-width:20px;
+  max-height:20px;
+  vertical-align:middle;
+  color:currentColor;
+  stroke:currentColor;
+  fill:none;
+}
+.vecto-sd-admin a{
+  box-shadow:none;
+}
+.vecto-sd-admin a:hover,
+.vecto-sd-admin a:focus{
+  box-shadow:none;
+}
+.vecto-sd-admin .vecto-sidebar{
+  width:270px;
+}
+.vecto-sd-admin .vecto-nav-item{
+  font-size:14px;
+}
+.vecto-sd-admin .vecto-nav-label{
+  flex:1;
+  display:flex;
+  align-items:center;
+  gap:11px;
+}
+.vecto-sd-admin .vecto-nav-label .vecto-icon{
+  display:block;
+  width:18px;
+  height:18px;
+  min-width:18px;
+  max-width:18px;
+  max-height:18px;
+  opacity:1;
+  color:currentColor;
+}
+.vecto-sd-admin .vecto-nav-item:hover,
+.vecto-sd-admin .vecto-nav-item:focus{
+  color:var(--vecto-red);
+  background:rgba(202,29,0,.08);
+  border-color:var(--vecto-red-border);
+}
+.vecto-sd-admin .vecto-nav-item:hover .vecto-icon,
+.vecto-sd-admin .vecto-nav-item:focus .vecto-icon{
+  color:var(--vecto-red);
+}
+.vecto-sd-admin .vecto-nav-item.is-active,
+.vecto-sd-admin .vecto-nav-item.is-active:hover,
+.vecto-sd-admin .vecto-nav-item.is-active:focus{
+  background:var(--vecto-red);
+  color:#fff;
+}
+.vecto-sd-admin .vecto-nav-item.is-active .vecto-icon,
+.vecto-sd-admin .vecto-nav-item.is-active:hover .vecto-icon,
+.vecto-sd-admin .vecto-nav-item.is-active:focus .vecto-icon{
+  color:#fff;
+}
+.vecto-sd-admin .vecto-card-head h2 .vecto-icon{
+  width:24px;
+  height:24px;
+  min-width:24px;
+  max-width:24px;
+  max-height:24px;
+  color:var(--vecto-red);
+}
+.vecto-sd-admin .vecto-events .vecto-card-head .vecto-icon{
+  width:24px;
+  height:24px;
+}
+.vecto-sd-admin .vecto-summary-icon,
+.vecto-sd-admin .vecto-setting-icon{
+  border-radius:999px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:var(--vecto-red-soft);
+  border:1px solid var(--vecto-red-border);
+  color:var(--vecto-red);
+  flex:0 0 auto;
+}
+.vecto-sd-admin .vecto-summary-icon,
+.vecto-sd-admin .vecto-setting-icon{
+  width:44px;
+  height:44px;
+}
+.vecto-sd-admin .vecto-summary-icon .vecto-icon,
+.vecto-sd-admin .vecto-setting-icon .vecto-icon{
+  width:22px;
+  height:22px;
+  min-width:22px;
+  max-width:22px;
+  max-height:22px;
+}
+.vecto-sd-admin .vecto-button.vecto-button-primary,
+.vecto-sd-admin .vecto-button.vecto-button-primary:visited{
+  background:var(--vecto-red);
+  border-color:var(--vecto-red);
+  color:#fff;
+}
+.vecto-sd-admin .vecto-button.vecto-button-primary .vecto-icon{
+  color:#fff;
+}
+.vecto-sd-admin .vecto-button.vecto-button-primary:hover,
+.vecto-sd-admin .vecto-button.vecto-button-primary:focus{
+  background:var(--vecto-red-hover);
+  border-color:var(--vecto-red-hover);
+  color:#FFFFFFDD;
+}
+.vecto-sd-admin .vecto-button.vecto-button-primary:hover .vecto-icon,
+.vecto-sd-admin .vecto-button.vecto-button-primary:focus .vecto-icon{
+  color:#FFFFFFDD;
+}
+.vecto-sd-admin .vecto-button.vecto-button-secondary:hover,
+.vecto-sd-admin .vecto-button.vecto-button-secondary:focus,
+.vecto-sd-admin .vecto-button.vecto-button-ghost:hover,
+.vecto-sd-admin .vecto-button.vecto-button-ghost:focus,
+.vecto-sd-admin .vecto-button.vecto-button-danger:hover,
+.vecto-sd-admin .vecto-button.vecto-button-danger:focus{
+  color:var(--vecto-red);
+  border-color:var(--vecto-red);
+  background:rgba(202,29,0,.08);
+}
+.vecto-sd-admin .vecto-button.vecto-button-secondary:hover .vecto-icon,
+.vecto-sd-admin .vecto-button.vecto-button-secondary:focus .vecto-icon,
+.vecto-sd-admin .vecto-button.vecto-button-ghost:hover .vecto-icon,
+.vecto-sd-admin .vecto-button.vecto-button-ghost:focus .vecto-icon{
+  color:var(--vecto-red);
+}
+.vecto-sd-admin .vecto-two-col{
+  align-items:start;
+}
+.vecto-sd-admin .vecto-locked-panel .vecto-icon,
+.vecto-sd-admin .vecto-card-foot .vecto-icon,
+.vecto-sd-admin .vecto-license-status .vecto-icon{
+  width:20px;
+  height:20px;
+  min-width:20px;
+  max-width:20px;
+  max-height:20px;
+}
+@media (max-width:1400px){
+  .vecto-sd-admin .vecto-main{
+    padding:22px;
+  }
+}
+@media (max-width:782px){
+  .vecto-sd-admin .vecto-sidebar{
+    width:auto;
+  }
+}
+.vecto-sd-admin .vecto-wizard-flow{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  margin:18px 0;
+}
+.vecto-sd-admin .vecto-wizard-card{
+  display:grid;
+  grid-template-columns:44px 1fr;
+  gap:14px;
+  align-items:start;
+  border:1px solid var(--vecto-border);
+  border-radius:18px;
+  background:rgba(0,0,0,.2);
+  padding:16px;
+}
+.vecto-sd-admin .vecto-wizard-card h3{
+  margin:0 0 8px;
+  color:#fff;
+  font-size:18px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.vecto-sd-admin .vecto-wizard-card h3 .vecto-icon{
+  color:var(--vecto-red);
+  width:20px;
+  height:20px;
+  min-width:20px;
+}
+.vecto-sd-admin .vecto-wizard-card p{
+  margin:0 0 14px;
+  color:var(--vecto-muted);
+  line-height:1.45;
+}
+.vecto-sd-admin .vecto-step-number{
+  width:38px;
+  height:38px;
+  border-radius:999px;
+  background:var(--vecto-red);
+  color:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:900;
+}
+@media (max-width:1200px){
+  .vecto-sd-admin .vecto-wizard-flow{
+    grid-template-columns:1fr;
+  }
+}
+.vecto-sd-admin .vecto-safety-note{
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  margin:0 0 16px;
+  padding:14px 16px;
+  border:1px solid rgba(202,29,0,.32);
+  border-radius:16px;
+  background:rgba(202,29,0,.09);
+  color:#f2f2f2;
+  line-height:1.45;
+}
+.vecto-sd-admin .vecto-safety-note .vecto-icon{
+  width:22px;
+  height:22px;
+  min-width:22px;
+  color:var(--vecto-red);
+}
+.vecto-sd-admin .vecto-wizard-card.is-done{
+  border-color:rgba(36,196,107,.38);
+  background:rgba(36,196,107,.06);
+}
+.vecto-sd-admin .vecto-wizard-card.is-done .vecto-step-number{
+  background:rgba(36,196,107,.2);
+  border:1px solid rgba(36,196,107,.65);
+  color:#24c46b;
+}
+.vecto-sd-admin .vecto-wizard-card.is-done .vecto-step-number .vecto-icon{
+  width:20px;
+  height:20px;
+  min-width:20px;
+  color:#24c46b;
+}
+.vecto-sd-admin .vecto-button-small{
+  min-height:34px;
+  padding:7px 11px;
+  font-size:12px;
+}
+.vecto-sd-admin .vecto-notice p{
+  margin:0;
+  line-height:1.5;
+}
+.vecto-sd-admin .vecto-performance-audit{
+  margin-top:18px;
+}
+.vecto-sd-admin .vecto-audit-summary{
+  margin-bottom:18px;
+}
+.vecto-sd-admin .vecto-audit-findings{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+}
+.vecto-sd-admin .vecto-audit-finding{
+  border:1px solid var(--vecto-border);
+  border-radius:16px;
+  background:rgba(0,0,0,.2);
+  padding:16px;
+}
+.vecto-sd-admin .vecto-audit-finding h3{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin:0 0 8px;
+  color:#fff;
+  font-size:16px;
+}
+.vecto-sd-admin .vecto-audit-finding h3 .vecto-icon{
+  width:20px;
+  height:20px;
+  min-width:20px;
+}
+.vecto-sd-admin .vecto-audit-finding p{
+  margin:0 0 9px;
+  color:var(--vecto-muted);
+  line-height:1.45;
+}
+.vecto-sd-admin .vecto-audit-finding small{
+  display:block;
+  color:rgba(255,255,255,.74);
+  line-height:1.45;
+}
+.vecto-sd-admin .vecto-audit-finding.is-pass{
+  border-color:rgba(36,196,107,.35);
+  background:rgba(36,196,107,.06);
+}
+.vecto-sd-admin .vecto-audit-finding.is-pass h3 .vecto-icon{
+  color:#24c46b;
+}
+.vecto-sd-admin .vecto-audit-finding.is-warn{
+  border-color:rgba(202,29,0,.36);
+  background:rgba(202,29,0,.06);
+}
+.vecto-sd-admin .vecto-audit-finding.is-warn h3 .vecto-icon{
+  color:var(--vecto-red);
+}
+@media (max-width:1200px){
+  .vecto-sd-admin .vecto-audit-findings{
+    grid-template-columns:1fr;
+  }
+}
+.vecto-sd-admin .vecto-locked-panel,
+.vecto-sd-admin .vecto-locked-panel h3,
+.vecto-sd-admin .vecto-locked-panel p{
+  color:#f5f5f5!important;
+}
+.vecto-sd-admin .vecto-locked-panel h3{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:0 0 8px;
+  font-size:18px;
+}
+.vecto-sd-admin .vecto-locked-panel h3 .vecto-icon{
+  color:var(--vecto-red)!important;
+  opacity:1!important;
+}
+.vecto-sd-admin .vecto-audit-finding.is-warn h3 .vecto-icon{
+  color:var(--vecto-red)!important;
+}
+.vecto-sd-admin .vecto-audit-finding.is-pass h3 .vecto-icon{
+  color:#24c46b!important;
+}
+.vecto-sd-admin .vecto-code-snippet{
+  width:100%;
+  min-height:138px;
+  margin-top:10px;
+  padding:12px;
+  border-radius:12px;
+  border:1px solid var(--vecto-border);
+  background:rgba(0,0,0,.5);
+  color:#fff;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+  font-size:12px;
+  line-height:1.45;
+}
+.vecto-sd-admin .vecto-locked-panel{
+  opacity:1!important;
+  background:rgba(255,255,255,.075)!important;
+  border-color:rgba(255,255,255,.16)!important;
+}
+.vecto-sd-admin .vecto-locked-panel h3,
+.vecto-sd-admin .vecto-locked-panel h3 *{
+  color:#fff!important;
+  opacity:1!important;
+}
+.vecto-sd-admin .vecto-locked-panel h3>.vecto-icon{
+  color:var(--vecto-red)!important;
+  filter:none!important;
+}
+.vecto-sd-admin .vecto-hero-title{
+  gap:0;
+}
+.vecto-sd-admin .vecto-hero-logo{
+  display:none!important;
+}
+.vecto-sd-admin .vecto-audit-finding h3{
+  position:relative;
+  padding-right:34px;
+}
+.vecto-sd-admin .vecto-locked-panel h3,
+.vecto-sd-admin .vecto-locked-panel h3 *{
+  color:#fff!important;
+}
+.vecto-sd-admin .vecto-locked-panel p{
+  color:#e0e0e0!important;
+}
+.vecto-sd-admin .vecto-locked-panel h3>.vecto-icon{
+  color:var(--vecto-red)!important;
+  opacity:1!important;
+}
+.vecto-sd-admin .vecto-app{
+  background:var(--vecto-bg)!important;
+}
+.vecto-sd-admin .vecto-main{
+  background:var(--vecto-bg)!important;
+}
+.vecto-sd-admin .vecto-summary-card,
+.vecto-sd-admin .vecto-card,
+.vecto-sd-admin .vecto-notice,
+.vecto-sd-admin .vecto-audit-finding,
+.vecto-sd-admin .vecto-panel{
+  background:var(--vecto-panel)!important;
+  background-image:none!important;
+}
+.vecto-sd-admin .vecto-audit-finding.is-warn{
+  background:#1f1f1f!important;
+  border-color:rgba(202,29,0,.48)!important;
+}
+.vecto-sd-admin .vecto-audit-finding.is-pass{
+  background:#18221b!important;
+  border-color:rgba(36,196,107,.4)!important;
+}
+.vecto-sd-admin .vecto-safety-note{
+  background:#1b1b1b!important;
+  background-image:none!important;
+}
+.vecto-sd-admin{
+  --vecto-section-gap:20px;
+  --vecto-card-radius:20px;
+  --vecto-hover-border:var(--vecto-red);
+  --vecto-pass-border:#24c46b;
+  --vecto-warn-border:var(--vecto-red);
+}
+.vecto-sd-admin .vecto-grid{
+  gap:var(--vecto-section-gap)!important;
+}
+.vecto-sd-admin .vecto-two-col{
+  gap:var(--vecto-section-gap)!important;
+}
+.vecto-sd-admin .vecto-card-head{
+  margin-bottom:var(--vecto-section-gap)!important;
+}
+.vecto-sd-admin .vecto-card,
+.vecto-sd-admin .vecto-summary-card,
+.vecto-sd-admin .vecto-notice,
+.vecto-sd-admin .vecto-panel,
+.vecto-sd-admin .vecto-audit-finding,
+.vecto-sd-admin .vecto-locked-panel,
+.vecto-sd-admin .vecto-license-status{
+  position:relative;
+  isolation:isolate;
+  border-color:rgba(255,255,255,.12)!important;
+  transition:box-shadow .22s ease, transform .22s ease, border-color .22s ease, background-color .22s ease;
+}
+.vecto-sd-admin .vecto-card:before,
+.vecto-sd-admin .vecto-summary-card:before,
+.vecto-sd-admin .vecto-notice:before,
+.vecto-sd-admin .vecto-panel:before,
+.vecto-sd-admin .vecto-audit-finding:before,
+.vecto-sd-admin .vecto-locked-panel:before,
+.vecto-sd-admin .vecto-license-status:before{
+  content:"";
+  position:absolute;
+  inset:-1px;
+  z-index:-1;
+  pointer-events:none;
+  border-radius:inherit;
+  padding:1px;
+  opacity:0;
+  background:linear-gradient(180deg,var(--vecto-hover-border) 0%,var(--vecto-hover-border) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  transition:opacity .22s ease, background .28s ease;
+}
+.vecto-sd-admin .vecto-card:hover,
+.vecto-sd-admin .vecto-summary-card:hover,
+.vecto-sd-admin .vecto-notice:hover,
+.vecto-sd-admin .vecto-panel:hover,
+.vecto-sd-admin .vecto-audit-finding:hover,
+.vecto-sd-admin .vecto-locked-panel:hover,
+.vecto-sd-admin .vecto-license-status:hover{
+  border-color:transparent!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.22),0 0 0 1px rgba(202,29,0,.04);
+}
+.vecto-sd-admin .vecto-card:hover:before,
+.vecto-sd-admin .vecto-summary-card:hover:before,
+.vecto-sd-admin .vecto-notice:hover:before,
+.vecto-sd-admin .vecto-panel:hover:before,
+.vecto-sd-admin .vecto-audit-finding:hover:before,
+.vecto-sd-admin .vecto-locked-panel:hover:before,
+.vecto-sd-admin .vecto-license-status:hover:before{
+  opacity:1;
+}
+.vecto-sd-admin .vecto-audit-finding.is-pass,
+.vecto-sd-admin .vecto-license-status.is-active{
+  --vecto-hover-border:var(--vecto-pass-border);
+  border-color:rgba(36,196,107,.16)!important;
+}
+.vecto-sd-admin .vecto-audit-finding.is-pass:before,
+.vecto-sd-admin .vecto-license-status.is-active:before{
+  opacity:1;
+  background:linear-gradient(180deg,rgba(36,196,107,.9) 0%,rgba(36,196,107,.06) 100%);
+}
+.vecto-sd-admin .vecto-audit-finding.is-pass:hover:before,
+.vecto-sd-admin .vecto-license-status.is-active:hover:before{
+  background:linear-gradient(180deg,rgba(36,196,107,1) 0%,rgba(36,196,107,1) 100%);
+}
+.vecto-sd-admin .vecto-audit-finding.is-warn{
+  --vecto-hover-border:var(--vecto-warn-border);
+  border-color:rgba(202,29,0,.22)!important;
+}
+.vecto-sd-admin .vecto-audit-finding.is-warn:before{
+  opacity:1;
+  background:linear-gradient(180deg,rgba(202,29,0,.82) 0%,rgba(202,29,0,.05) 100%);
+}
+.vecto-sd-admin .vecto-audit-finding.is-warn:hover:before{
+  background:linear-gradient(180deg,rgba(202,29,0,1) 0%,rgba(202,29,0,1) 100%);
+}
+.vecto-sd-admin .vecto-card:hover,
+.vecto-sd-admin .vecto-summary-card:hover,
+.vecto-sd-admin .vecto-locked-panel:hover,
+.vecto-sd-admin .vecto-panel:hover{
+  background:#202020!important;
+}
+@media (prefers-reduced-motion:reduce){
+  .vecto-sd-admin .vecto-card,
+.vecto-sd-admin .vecto-summary-card,
+.vecto-sd-admin .vecto-notice,
+.vecto-sd-admin .vecto-panel,
+.vecto-sd-admin .vecto-audit-finding,
+.vecto-sd-admin .vecto-locked-panel{
+    transition:none!important;
+  }
+  .vecto-sd-admin .vecto-card:before,
+.vecto-sd-admin .vecto-summary-card:before,
+.vecto-sd-admin .vecto-notice:before,
+.vecto-sd-admin .vecto-panel:before,
+.vecto-sd-admin .vecto-audit-finding:before,
+.vecto-sd-admin .vecto-locked-panel:before{
+    transition:none!important;
+  }
+}
+.vecto-sd-admin .vecto-app{
+  background:var(--vecto-bg)!important;
+  background-image:none!important;
+}
+.vecto-sd-admin .vecto-wizard-flow{
+  align-items:stretch;
+}
+.vecto-sd-admin .vecto-wizard-card p{
+  max-width:92ch;
+}
+.vecto-sd-admin .vecto-main > .vecto-card,
+.vecto-sd-admin .vecto-main > .vecto-two-col{
+  margin-bottom:24px!important;
+}
+.vecto-sd-admin .vecto-notice{
+  border-left:4px solid var(--vecto-red)!important;
+  border-color:rgba(255,255,255,.12)!important;
+  border-left-color:var(--vecto-red)!important;
+  padding:12px 16px!important;
+  margin:0 0 18px!important;
+  overflow:hidden;
+}
+.vecto-sd-admin .vecto-notice:hover{
+  border-left-color:var(--vecto-red)!important;
+}
+.vecto-sd-admin .vecto-notice:before{
+  inset:-1px!important;
+  left:-4px!important;
+}
+.vecto-sd-admin .vecto-audit-finding h3{
+  padding-right:0!important;
+}
+.vecto-sd-admin .vecto-button-secondary:hover,
+.vecto-sd-admin .vecto-button-ghost:hover{
+  color:var(--vecto-red)!important;
+}
+.vecto-sd-admin .vecto-button-secondary:hover .vecto-icon,
+.vecto-sd-admin .vecto-button-ghost:hover .vecto-icon{
+  color:var(--vecto-red)!important;
+}
+.vecto-sd-admin .vecto-button-primary:hover .vecto-icon{
+  color:#FFFFFFDD!important;
+}
+.vecto-sd-admin .vecto-app{
+  background:var(--vecto-bg)!important;
+  background-image:none!important;
+}
+.vecto-sd-admin .vecto-audit-finding h3{
+  padding-right:0!important;
+}
+.vecto-sd-admin .vecto-notice{
+  border-left:4px solid var(--vecto-red)!important;
+  margin:0 0 20px!important;
+  overflow:visible!important;
+}
+.vecto-sd-admin .vecto-notice:before{
+  inset:-1px!important;
+  border-radius:inherit!important;
+}
+.vecto-sd-admin .vecto-performance-audit{
+  margin-top:20px!important;
+}
+.vecto-sd-admin .vecto-audit-finding h3{
+  padding-right:0!important;
+  gap:12px!important;
+}
+@media (max-width:782px){
+  .vecto-sd-admin .vecto-hero{
+    align-items:flex-start;
+  }
+  .vecto-sd-admin .vecto-actions{
+    justify-content:flex-start;
+  }
+}
+article.vecto-audit-finding.is-pass:hover{
+  z-index:999;
+}
+.vecto-sd-admin #vecto-server-cdn-settings svg.vecto-icon,
+.vecto-sd-admin #vecto-server-cdn-settings .vecto-icon{
+  width:20px !important;
+  height:20px !important;
+  min-width:20px !important;
+  max-width:20px !important;
+  max-height:20px !important;
+  flex:0 0 20px;
+}
+.vecto-sd-admin #vecto-server-cdn-settings .vecto-card-head h2 svg.vecto-icon{
+  width:22px !important;
+  height:22px !important;
+  min-width:22px !important;
+  max-width:22px !important;
+  max-height:22px !important;
+  flex-basis:22px;
+}
+
+.vecto-sd-admin .vecto-sidebar-brand.is-full-logo{justify-content:flex-start;min-height:56px}
+.vecto-sd-admin .vecto-sidebar-brand.is-full-logo .vecto-sidebar-logo{width:190px!important;height:auto!important;max-height:64px;object-fit:contain}
+@media (max-width:782px){.vecto-sd-admin .vecto-sidebar-brand.is-full-logo .vecto-sidebar-logo{width:170px!important}}
+
+/* Diagnora Site Check: layout for this screen only. Same tokens, no new colors. */
+.vecto-sd-admin .wpsdc-areas{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:18px}
+.vecto-sd-admin .wpsdc-score{display:flex;align-items:center;gap:24px;margin-bottom:18px}
+.vecto-sd-admin .wpsdc-score-num{font-size:56px;line-height:1;font-weight:850;color:#fff}
+.vecto-sd-admin .wpsdc-score-num small{font-size:20px;color:var(--vecto-muted);font-weight:700}
+.vecto-sd-admin .wpsdc-score h2{margin:0 0 6px;color:#fff;font-size:24px}
+.vecto-sd-admin .wpsdc-score p{margin:0;color:var(--vecto-muted)}
+.vecto-sd-admin .wpsdc-section{margin-bottom:18px}
+.vecto-sd-admin .vecto-audit-findings{grid-template-columns:1fr}
+.vecto-sd-admin .vecto-audit-finding.is-yellow{border-color:var(--vecto-border);background:rgba(255,255,255,.05)}
+.vecto-sd-admin .vecto-audit-finding.is-yellow h3 .vecto-icon{color:var(--vecto-muted)}
+.vecto-sd-admin .vecto-audit-finding h3 .vecto-badge{margin-left:auto}
+.vecto-sd-admin .vecto-audit-finding a{color:#fff;text-decoration:underline}
+.vecto-sd-admin .vecto-audit-finding a:hover{color:var(--vecto-red)}
+.vecto-sd-admin .wpsdc-last{color:var(--vecto-muted);margin:0 0 18px}
+.vecto-sd-admin .wpsdc-footer p{margin:0 0 4px;color:var(--vecto-text)}
+.vecto-sd-admin .wpsdc-footer p:first-child{font-weight:800;color:#fff}
+.vecto-sd-admin .wpsdc-footer a{color:#fff;text-decoration:underline}
+.vecto-sd-admin .vecto-hero p{margin:6px 0 0}
+.vecto-sd-admin a:focus-visible{outline:2px solid var(--vecto-red);outline-offset:2px}
+.vecto-sd-admin .vecto-card>.vecto-notice{margin-bottom:12px}
+.vecto-sd-admin [hidden]{display:none!important}
+.vecto-sd-admin .vecto-notice[hidden]{display:none}
+.vecto-sd-admin .vecto-notice.is-error{border-left-color:var(--vecto-red)}
+.vecto-sd-admin .wpsdc-spinner{display:none;width:20px;height:20px;border-radius:50%;border:3px solid var(--vecto-border);border-top-color:var(--vecto-red);animation:wpsdc-spin .8s linear infinite}
+.vecto-sd-admin .wpsdc-spinner.is-active{display:inline-block}
+.vecto-sd-admin .wpsdc-running{display:flex;align-items:center;gap:10px;color:var(--vecto-muted)}
+@keyframes wpsdc-spin{to{transform:rotate(360deg)}}
+.vecto-sd-admin .wpsdc-code{display:block;word-break:break-all;margin:0 0 12px;font-size:15px}
+.vecto-sd-admin .wpsdc-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.vecto-sd-admin .wpsdc-row form{margin:0}
+.vecto-sd-admin .vecto-wizard-flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vecto-sd-admin .wpsdc-list{margin:0 0 12px 18px;padding:0;color:var(--vecto-muted);line-height:1.6}
+.vecto-sd-admin .wpsdc-list li{margin-bottom:4px}
+.vecto-sd-admin .vecto-card p{color:var(--vecto-muted);line-height:1.5}
+.vecto-sd-admin .vecto-card a{color:#fff;text-decoration:underline}
+.vecto-sd-admin .vecto-card a:hover{color:var(--vecto-red)}
+.vecto-sd-admin .vecto-card .vecto-button{text-decoration:none}
+.vecto-sd-admin .wpsdc-main-col{display:grid;gap:18px}
+@media (max-width:1200px){.vecto-sd-admin .wpsdc-areas{grid-template-columns:repeat(2,minmax(0,1fr))}.vecto-sd-admin .wpsdc-score{flex-direction:column;align-items:flex-start}}
+@media (max-width:782px){.vecto-sd-admin .wpsdc-areas,.vecto-sd-admin .vecto-wizard-flow{grid-template-columns:1fr}}

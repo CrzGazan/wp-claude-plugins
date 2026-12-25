@@ -10,9 +10,13 @@ interface FetcherInterface
      * A probe only follows redirects to those hosts (else error offsite_redirect)
      * and its body is capped at 64 KB.
      *
+     * $headers (name => value) are sent only to the origin (scheme, host, port) of the original URL and are
+     * dropped for good after any redirect to another origin.
+     *
      * @param list<string>|null $stayOn
+     * @param array<string, string> $headers
      */
-    public function get(string $url, ?array $stayOn = null): Response;
+    public function get(string $url, ?array $stayOn = null, array $headers = []): Response;
 
     /** @param list<string>|null $stayOn see get() */
     public function head(string $url, ?array $stayOn = null): Response;

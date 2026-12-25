@@ -107,4 +107,36 @@ final class UrlGuardTest extends TestCase
     {
         $this->assertSame(['::ffff:5db8:d822'], UrlGuard::assertPublic('https://x.example/', fn () => ['::ffff:5db8:d822']));
     }
+
+    public function test_normalize_with_path_keeps_the_wordpress_folder(): void
+    {
+        $this->assertSame('https://example.com/', UrlGuard::normalizeWithPath('Example.com'));
+        $this->assertSame('https://example.com/blog/', UrlGuard::normalizeWithPath('example.com/blog'));
+        $this->assertSame('https://example.com/blog/', UrlGuard::normalizeWithPath('https://EXAMPLE.com/blog/?x=1#top'));
+        $this->assertSame('http://example.com/a/b/', UrlGuard::normalizeWithPath('http://example.com//a///b'));
+        $this->assertSame('https://example.com/Blog/', UrlGuard::normalizeWithPath('https://example.com/Blog'));
+        $this->assertSame('https://example.com/my%20site/', UrlGuard::normalizeWithPath('https://example.com/my%20site/'));
+    }
+
+    /** @return array<string, array{string}> */
+    public static function badPaths(): array
+    {
+        return [
+            'dot dot' => ['https://example.com/blog/../wp-admin/'],
+            'dot' => ['https://example.com/./blog/'],
+            'encoded dot dot' => ['https://example.com/%2e%2e/x/'],
+            'space' => ['https://example.com/my site/'],
+            'backslash' => ['https://example.com/a\\b/'],
+            'too long' => ['https://example.com/' . str_repeat('a', 300) . '/'],
+            'ftp' => ['ftp://example.com/blog/'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('badPaths')]
+    public function test_normalize_with_path_rejects_odd_paths(string $url): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('invalid_url');
+        UrlGuard::normalizeWithPath($url);
+    }
 }

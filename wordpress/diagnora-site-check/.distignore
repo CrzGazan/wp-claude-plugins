@@ -1,0 +1,13 @@
+tests
+vendor
+composer.json
+composer.lock
+phpunit.xml
+phpcs.xml.dist
+.phpunit.result.cache
+.distignore
+.gitignore
+
+# Files kept out of the wordpress.org zip
+DEVELOPING.md
+*.md

@@ -22,9 +22,13 @@ final class FakeFetcher implements FetcherInterface
     /** @var array<string, list<string>|null> last stayOn list per "METHOD url" */
     private array $stayOn = [];
 
-    public function get(string $url, ?array $stayOn = null): Response
+    /** @var array<string, array<string, string>> last headers per "GET url" */
+    private array $headers = [];
+
+    public function get(string $url, ?array $stayOn = null, array $headers = []): Response
     {
         $this->stayOn['GET ' . $url] = $stayOn;
+        $this->headers['GET ' . $url] = $headers;
         return $this->handle('GET', $url);
     }
 
@@ -32,6 +36,12 @@ final class FakeFetcher implements FetcherInterface
     {
         $this->stayOn['HEAD ' . $url] = $stayOn;
         return $this->handle('HEAD', $url);
+    }
+
+    /** @return array<string, string> */
+    public function headersFor(string $key): array
+    {
+        return $this->headers[$key] ?? [];
     }
 
     /** @return list<string>|null */

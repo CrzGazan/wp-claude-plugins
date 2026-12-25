@@ -268,7 +268,7 @@
     "area": "stability",
     "severity": "red",
     "title": "Your site shows technical error messages",
-    "meaning": "Raw PHP errors appear on the page. They look bad and can leak private file paths.",
+    "meaning": "Raw error messages from PHP, the engine that runs your site, appear on the page. They look bad and can leak private file paths.",
     "fix": "Ask your developer to turn off error display on the live site and fix the cause."
   },
   {
@@ -286,5 +286,229 @@
     "title": "Your address jumps through too many redirects",
     "meaning": "Visitors are sent through more than 2 redirects before the page loads. This slows the site.",
     "fix": "Ask your developer to make the old address go straight to the final one."
+  },
+  {
+    "id": "plugin_updates_waiting",
+    "area": "updates",
+    "severity": "yellow",
+    "title": "Some plugins have updates waiting",
+    "meaning": "Updates often fix security holes and bugs. The longer they wait, the more risk your site carries.",
+    "fix": "Open Dashboard, then Updates, and update the plugins. Make a backup first if you can."
+  },
+  {
+    "id": "many_plugin_updates_waiting",
+    "area": "updates",
+    "severity": "red",
+    "title": "Many plugins have updates waiting",
+    "meaning": "Five or more plugins are out of date. This is one of the most common ways sites get hacked.",
+    "fix": "Make a backup, then update the plugins one by one. Ask your developer to help if you are not sure."
+  },
+  {
+    "id": "theme_update_waiting",
+    "area": "updates",
+    "severity": "yellow",
+    "title": "Your theme has an update waiting",
+    "meaning": "An old theme can have bugs or security holes that newer versions fix.",
+    "fix": "Make a backup, then update the theme in Dashboard, then Updates. Ask your developer first if you changed the theme files."
+  },
+  {
+    "id": "php_security_only",
+    "area": "updates",
+    "severity": "yellow",
+    "title": "Your PHP version only gets security fixes now",
+    "meaning": "PHP is the engine that runs your site. This version no longer gets new features or bug fixes, and it will lose all support soon.",
+    "fix": "Ask your host to move your site to a newer PHP version."
+  },
+  {
+    "id": "php_end_of_life",
+    "area": "updates",
+    "severity": "red",
+    "title": "Your PHP version is no longer supported",
+    "meaning": "PHP is the engine that runs your site. This version gets no fixes at all, not even security ones. Hackers can use known holes that will never be closed.",
+    "fix": "Ask your host to move your site to a supported PHP version as soon as possible."
+  },
+  {
+    "id": "core_auto_updates_off",
+    "area": "updates",
+    "severity": "yellow",
+    "title": "Automatic WordPress updates are turned off",
+    "meaning": "Small security fixes for WordPress will not install by themselves. You have to remember to do them.",
+    "fix": "Ask your developer to turn automatic security updates back on, or check for updates often."
+  },
+  {
+    "id": "admin_username_exists",
+    "area": "security",
+    "severity": "yellow",
+    "title": "An account is named \"admin\"",
+    "meaning": "This is the first name attackers try when they guess logins. It makes guessing easier for them.",
+    "fix": "Ask your developer to make a new administrator with a different name and remove the \"admin\" account."
+  },
+  {
+    "id": "too_many_admins",
+    "area": "security",
+    "severity": "yellow",
+    "title": "Your site has many administrator accounts",
+    "meaning": "Each administrator can change anything on your site. More of them means more chances for a stolen password to cause harm.",
+    "fix": "Review the list in Users and give people only the role they need. Ask your developer if you are not sure who needs access."
+  },
+  {
+    "id": "file_editing_on",
+    "area": "security",
+    "severity": "yellow",
+    "title": "Code editing is allowed inside WordPress",
+    "meaning": "Anyone who logs in as an administrator can change site code from the dashboard. If an account is stolen, this helps the attacker.",
+    "fix": "Ask your developer to turn off the built-in file editor."
+  },
+  {
+    "id": "debug_display_on",
+    "area": "security",
+    "severity": "red",
+    "title": "Error messages are shown to visitors",
+    "meaning": "Your site prints technical errors on the page. These can show private details about your site and help attackers.",
+    "fix": "Ask your developer to turn off error display and write errors to a private log instead."
+  },
+  {
+    "id": "inactive_plugins",
+    "area": "security",
+    "severity": "yellow",
+    "title": "You have plugins that are turned off",
+    "meaning": "Plugins that are off still sit on your server. If they are out of date, they can still be used to break in.",
+    "fix": "Delete the plugins you do not need in Plugins. Ask your developer if you are not sure."
+  },
+  {
+    "id": "inactive_themes",
+    "area": "security",
+    "severity": "yellow",
+    "title": "You have themes you do not use",
+    "meaning": "Unused themes still sit on your server and need updates too. Old ones can be a way in for attackers.",
+    "fix": "Delete the themes you do not use in Appearance, then Themes. Keep your active theme and one default theme."
+  },
+  {
+    "id": "vulnerable_core",
+    "area": "security",
+    "severity": "red",
+    "title": "Your WordPress version has a known security hole",
+    "meaning": "Security researchers have published a weakness in this version. Attackers can use it to break into sites that are not updated.",
+    "fix": "Make a backup and update WordPress now. Ask your developer or host if the update fails."
+  },
+  {
+    "id": "vulnerable_plugin",
+    "area": "security",
+    "severity": "red",
+    "title": "A plugin on your site has a known security hole",
+    "meaning": "Security researchers have published a weakness in a plugin on your site, turned on or off. Attackers can use it to break into sites that are not updated.",
+    "fix": "Update the plugin now. If no update exists, turn the plugin off until a fix comes."
+  },
+  {
+    "id": "vulnerable_theme",
+    "area": "security",
+    "severity": "red",
+    "title": "Your theme has a known security hole",
+    "meaning": "Security researchers have published a weakness in the theme you use. Attackers can use it to break into sites that are not updated.",
+    "fix": "Update the theme now. If no update exists, ask your developer about a safe replacement."
+  },
+  {
+    "id": "autoload_large",
+    "area": "speed",
+    "severity": "yellow",
+    "title": "Your database loads too much data on every page",
+    "meaning": "WordPress loads a block of saved settings on each visit. Yours is bigger than it should be, which slows pages down.",
+    "fix": "Ask your developer to clean up old plugin settings in the database."
+  },
+  {
+    "id": "autoload_very_large",
+    "area": "speed",
+    "severity": "red",
+    "title": "Your database loads far too much data on every page",
+    "meaning": "The block of settings WordPress loads on each visit is very large. This can make your whole site slow.",
+    "fix": "Ask your developer to clean up old plugin settings in the database soon."
+  },
+  {
+    "id": "database_large",
+    "area": "speed",
+    "severity": "yellow",
+    "title": "Your database is very large",
+    "meaning": "A big database can slow your site and make backups slow. Old data from removed plugins is a common cause.",
+    "fix": "Ask your developer to clean old data from the database. Make a backup first."
+  },
+  {
+    "id": "no_object_cache",
+    "area": "speed",
+    "severity": "yellow",
+    "title": "No object cache is set up",
+    "meaning": "An object cache keeps often-used data in fast memory. Without one, your site asks the database for the same data again and again, so a busy site can feel slow.",
+    "fix": "Ask your host if they offer an object cache such as Redis (a fast memory store), and ask your developer to turn it on."
+  },
+  {
+    "id": "cron_overdue",
+    "area": "speed",
+    "severity": "yellow",
+    "title": "Scheduled tasks on your site are running late",
+    "meaning": "WordPress runs jobs like backups and updates on a timer. Some are overdue, so they may not be working.",
+    "fix": "Ask your developer to check why scheduled tasks are late. Ask your host about setting up a real server timer."
+  },
+  {
+    "id": "php_errors_logged",
+    "area": "stability",
+    "severity": "yellow",
+    "title": "Your site is writing errors to its log",
+    "meaning": "The site log has recent errors from PHP, the engine that runs your site. They may be small, but they can point to a plugin or theme that is not working well.",
+    "fix": "Ask your developer to read the error log and fix the cause."
+  },
+  {
+    "id": "php_fatal_errors",
+    "area": "stability",
+    "severity": "red",
+    "title": "Your site log shows serious errors",
+    "meaning": "The log has fatal errors. These can break pages or the whole site for visitors.",
+    "fix": "Ask your developer to read the error log now and fix the cause."
+  },
+  {
+    "id": "site_health_critical",
+    "area": "stability",
+    "severity": "red",
+    "title": "WordPress reports a critical problem",
+    "meaning": "The built-in Site Health tool found an issue it marks as critical. It needs attention soon.",
+    "fix": "Open Tools, then Site Health in your dashboard and read the issue. Ask your developer to fix it."
+  },
+  {
+    "id": "no_backup_plugin",
+    "area": "stability",
+    "severity": "yellow",
+    "title": "We could not see a backup plugin",
+    "meaning": "We found no backup plugin on your site. Your host may already back up your site, so this may be fine.",
+    "fix": "Ask your host if they keep backups and how to restore one. If they do not, ask your developer to set up backups."
+  },
+  {
+    "id": "low_memory_limit",
+    "area": "stability",
+    "severity": "yellow",
+    "title": "Your site has a low memory limit",
+    "meaning": "PHP, the engine that runs your site, is allowed very little memory for each page. Big pages or busy plugins can fail with errors.",
+    "fix": "Ask your host to raise the PHP memory limit to at least 256 MB."
+  },
+  {
+    "id": "low_disk_space",
+    "area": "stability",
+    "severity": "yellow",
+    "title": "Your hosting is almost out of disk space",
+    "meaning": "When the disk is full, uploads, backups and updates can fail. Your site may stop working.",
+    "fix": "Ask your host how much space you have left. Delete old files and backups you do not need."
+  },
+  {
+    "id": "search_engines_discouraged",
+    "area": "seo",
+    "severity": "red",
+    "title": "Your site asks search engines to stay away",
+    "meaning": "The \"discourage search engines\" setting is on. Google is being asked not to show your site.",
+    "fix": "Open Settings, then Reading, and turn off \"Discourage search engines\". Ask your developer if the box is not there."
+  },
+  {
+    "id": "plain_permalinks",
+    "area": "seo",
+    "severity": "yellow",
+    "title": "Your page links are plain numbers",
+    "meaning": "Your page addresses look like ?p=123 instead of words. People find them harder to read and share, and search engines get fewer hints about each page.",
+    "fix": "Open Settings, then Permalinks and choose \"Post name\". Ask your developer first if the site is old."
   }
 ]

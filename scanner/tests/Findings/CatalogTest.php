@@ -24,6 +24,34 @@ final class CatalogTest extends TestCase
         'noindex', 'robots_blocks_all', 'title_missing', 'meta_description_missing',
         'h1_missing', 'sitemap_missing', 'viewport_missing', 'broken_links',
         'site_error', 'php_errors_visible', 'mixed_content', 'redirect_chain',
+        'plugin_updates_waiting',
+        'many_plugin_updates_waiting',
+        'theme_update_waiting',
+        'php_security_only',
+        'php_end_of_life',
+        'core_auto_updates_off',
+        'admin_username_exists',
+        'too_many_admins',
+        'file_editing_on',
+        'debug_display_on',
+        'inactive_plugins',
+        'inactive_themes',
+        'vulnerable_core',
+        'vulnerable_plugin',
+        'vulnerable_theme',
+        'autoload_large',
+        'autoload_very_large',
+        'database_large',
+        'no_object_cache',
+        'cron_overdue',
+        'php_errors_logged',
+        'php_fatal_errors',
+        'site_health_critical',
+        'no_backup_plugin',
+        'low_memory_limit',
+        'low_disk_space',
+        'search_engines_discouraged',
+        'plain_permalinks',
     ];
 
     public function test_all_ids_unique(): void
@@ -66,7 +94,7 @@ final class CatalogTest extends TestCase
     public function test_expected_ids_present(): void
     {
         $ids = array_column(Catalog::load(self::PATH)->all(), 'id');
-        $this->assertCount(36, self::EXPECTED);
+        $this->assertCount(64, self::EXPECTED);
         $this->assertEqualsCanonicalizing(self::EXPECTED, $ids);
     }
 
@@ -109,11 +137,46 @@ final class CatalogTest extends TestCase
             'php_errors_visible' => ['stability', 'red'],
             'mixed_content' => ['stability', 'yellow'],
             'redirect_chain' => ['stability', 'yellow'],
+            'plugin_updates_waiting' => ['updates', 'yellow'],
+            'many_plugin_updates_waiting' => ['updates', 'red'],
+            'theme_update_waiting' => ['updates', 'yellow'],
+            'php_security_only' => ['updates', 'yellow'],
+            'php_end_of_life' => ['updates', 'red'],
+            'core_auto_updates_off' => ['updates', 'yellow'],
+            'admin_username_exists' => ['security', 'yellow'],
+            'too_many_admins' => ['security', 'yellow'],
+            'file_editing_on' => ['security', 'yellow'],
+            'debug_display_on' => ['security', 'red'],
+            'inactive_plugins' => ['security', 'yellow'],
+            'inactive_themes' => ['security', 'yellow'],
+            'vulnerable_core' => ['security', 'red'],
+            'vulnerable_plugin' => ['security', 'red'],
+            'vulnerable_theme' => ['security', 'red'],
+            'autoload_large' => ['speed', 'yellow'],
+            'autoload_very_large' => ['speed', 'red'],
+            'database_large' => ['speed', 'yellow'],
+            'no_object_cache' => ['speed', 'yellow'],
+            'cron_overdue' => ['speed', 'yellow'],
+            'php_errors_logged' => ['stability', 'yellow'],
+            'php_fatal_errors' => ['stability', 'red'],
+            'site_health_critical' => ['stability', 'red'],
+            'no_backup_plugin' => ['stability', 'yellow'],
+            'low_memory_limit' => ['stability', 'yellow'],
+            'low_disk_space' => ['stability', 'yellow'],
+            'search_engines_discouraged' => ['seo', 'red'],
+            'plain_permalinks' => ['seo', 'yellow'],
         ];
         $actual = [];
         foreach (Catalog::load(self::PATH)->all() as $e) {
             $actual[$e['id']] = [$e['area'], $e['severity']];
         }
         $this->assertSame($expected, $actual);
+    }
+
+    public function test_finding_meta_defaults_empty(): void
+    {
+        $this->assertSame([], (new \SiteDoctor\Findings\Finding('x'))->meta);
+        $f = new \SiteDoctor\Findings\Finding('x', 'e', ['link' => 'https://a.test']);
+        $this->assertSame(['link' => 'https://a.test'], $f->meta);
     }
 }

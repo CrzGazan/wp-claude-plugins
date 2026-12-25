@@ -6,6 +6,7 @@ namespace SiteDoctor;
 
 /**
  * Fresh scans per rolling hour: 5 per target host, 10 per target IP, 300 in total.
+ * Other limits can be set, and the total can be switched off with NO_LIMIT.
  * Only hashes of hosts and IPs are stored. No caller IP is read or stored.
  */
 final class RateLimiter
@@ -14,6 +15,9 @@ final class RateLimiter
     private const IP_LIMIT = 10;
     private const GLOBAL_LIMIT = 300;
     private const WINDOW = 3600;
+
+    /** Pass as $globalLimit for no total limit: only the host and IP limits apply. */
+    public const NO_LIMIT = false;
 
     use Sweeps;
 
@@ -25,8 +29,27 @@ final class RateLimiter
     private bool $logged = false;
     private ?string $lastRefusal = null;
 
-    public function __construct(string $dir, ?callable $now = null, ?callable $sweepRoll = null, ?callable $log = null)
-    {
+    private int $hostLimit;
+    private int $ipLimit;
+    /** @var int|false false means no total limit */
+    private int|false $globalLimit;
+
+    /**
+     * Limits are per rolling hour. They default to the scan limits (null means the default).
+     * $globalLimit NO_LIMIT (false) means no total limit: no global counter is read or written.
+     */
+    public function __construct(
+        string $dir,
+        ?callable $now = null,
+        ?callable $sweepRoll = null,
+        ?callable $log = null,
+        ?int $hostLimit = null,
+        ?int $ipLimit = null,
+        int|false|null $globalLimit = null,
+    ) {
+        $this->hostLimit = $hostLimit ?? self::HOST_LIMIT;
+        $this->ipLimit = $ipLimit ?? self::IP_LIMIT;
+        $this->globalLimit = $globalLimit ?? self::GLOBAL_LIMIT;
         $this->sweepRoll = $sweepRoll ?? static fn (): bool => random_int(1, 50) === 1;
         $this->dir = rtrim($dir, '/');
         $this->now = $now ?? 'time';
@@ -51,9 +74,11 @@ final class RateLimiter
         foreach (array_unique(array_map('strtolower', $ips)) as $ip) {
             $counters[hash('sha256', 'ip:' . $ip)] = 'ip';
         }
-        $counters['global'] = 'global';
+        if ($this->globalLimit !== false) {
+            $counters['global'] = 'global';
+        }
         ksort($counters);
-        $limits = ['host' => self::HOST_LIMIT, 'ip' => self::IP_LIMIT, 'global' => self::GLOBAL_LIMIT];
+        $limits = ['host' => $this->hostLimit, 'ip' => $this->ipLimit, 'global' => (int) $this->globalLimit];
 
         $handles = [];
         try {

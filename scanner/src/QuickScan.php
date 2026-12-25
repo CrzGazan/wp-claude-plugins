@@ -5,6 +5,8 @@ namespace SiteDoctor;
 
 use InvalidArgumentException;
 use SiteDoctor\Checks\CheckInterface;
+use SiteDoctor\Deep\InsideChecks;
+use SiteDoctor\Deep\InsideReport;
 use SiteDoctor\Checks\SecurityChecks;
 use SiteDoctor\Checks\SeoChecks;
 use SiteDoctor\Checks\SpeedChecks;
@@ -15,6 +17,7 @@ use SiteDoctor\Findings\Finding;
 use SiteDoctor\Http\FetcherInterface;
 use SiteDoctor\Http\Response;
 use SiteDoctor\Http\UrlGuard;
+use SiteDoctor\Vulns\VulnChecks;
 
 final class QuickScan
 {
@@ -31,6 +34,7 @@ final class QuickScan
         private FetcherInterface $fetcher,
         private Catalog $catalog,
         private WpLatest $latest,
+        private VulnChecks|\Closure|null $vulns = null,
         ?callable $resolver = null,
         ?callable $now = null,
     ) {
@@ -38,12 +42,22 @@ final class QuickScan
         $this->now = $now ?? static fn (): string => gmdate('Y-m-d\TH:i:s\Z');
     }
 
+    /** The vulnerability checks, built on first use so a rejected call never pays for the index. */
+    private function vulns(): ?VulnChecks
+    {
+        if ($this->vulns instanceof \Closure) {
+            $this->vulns = ($this->vulns)();
+        }
+        return $this->vulns;
+    }
+
     /** @return array<string, mixed> */
-    public function run(string $input): array
+    public function run(string $input, ?InsideReport $inside = null): array
     {
         $url = '';
         try {
-            $url = UrlGuard::normalize($input);
+            // A deep check keeps the WordPress folder (like /blog/). A quick check uses the host root.
+            $url = $inside !== null ? UrlGuard::normalizeWithPath($input) : UrlGuard::normalize($input);
             UrlGuard::assertPublic($url, $this->resolver);
         } catch (InvalidArgumentException $e) {
             return $this->fail($url, $e->getMessage(), false, false, false);
@@ -52,7 +66,7 @@ final class QuickScan
         }
 
         try {
-            return $this->scan($url);
+            return $this->scan($url, $inside);
         } catch (\Throwable) {
             return $this->fail($url, 'internal_error', false, false, false);
         }
@@ -70,14 +84,16 @@ final class QuickScan
     }
 
     /** @return array<string, mixed> */
-    private function scan(string $url): array
+    private function scan(string $url, ?InsideReport $inside): array
     {
+        // Load the index before any scan request, so its load time is not part of the scan.
+        $this->vulns();
         $ctx = new SiteContext($url, $this->fetcher);
         $home = $ctx->home();
 
         // A broken certificate: say so, and do not hide it behind an http fallback.
         if ($this->isCertError($home)) {
-            return $this->certOnly($url, $home);
+            return $this->certOnly($url, $home, $inside);
         }
 
         if ($this->isTransportError($home) && str_starts_with($url, 'https://')) {
@@ -86,27 +102,28 @@ final class QuickScan
             $home = $ctx->home();
             $url = $httpUrl;
             if ($this->isCertError($home)) {
-                return $this->certOnly($url, $home);
+                return $this->certOnly($url, $home, $inside);
             }
         }
 
         if ($home->status === 0 && ($home->error === 'private_address' || $home->error === 'dns_failed')) {
-            return $this->fail($url, 'blocked', true, true, false);
+            return $this->stop($url, $inside, 'blocked', true, true);
         }
         if ($home->error === 'too_many_redirects') {
-            return $this->fail($url, 'redirect_loop', true, false, false);
+            return $this->stop($url, $inside, 'redirect_loop', true, false);
         }
         if ($home->error !== null || $home->status === 0) {
-            return $this->fail($url, 'unreachable', false, false, false);
+            return $this->stop($url, $inside, 'unreachable', false, false);
         }
         if ($this->isBlocked($home)) {
-            return $this->fail($url, 'blocked', true, true, false);
+            return $this->stop($url, $inside, 'blocked', true, true);
         }
 
         $isWp = $ctx->isWordPress();
+        $updates = new UpdatesChecks($this->latest);
         $checks = [
             new SecurityChecks(),
-            new UpdatesChecks($this->latest),
+            $updates,
             new SpeedChecks(),
             new StabilityChecks(),
             new SeoChecks(),
@@ -129,7 +146,111 @@ final class QuickScan
             }
         }
 
-        return $this->result($url, $isWp, $findings, $status);
+        if ($inside !== null) {
+            return $this->deepResult($url, $findings, $inside, $status, null);
+        }
+        $ran = false;
+        if ($isWp && $this->vulns() !== null) {
+            $version = $updates->visibleVersion();
+            $ran = $version !== null;
+            $findings = array_merge($findings, $this->vulns()->forCore($version));
+        }
+
+        return $this->result($url, $isWp, $findings, $status, false, $ran);
+    }
+
+    /**
+     * A deep result: public findings, inside findings and vulnerability findings together.
+     * $publicStatus null means the public side could not be read: then every area is partial.
+     *
+     * @param list<Finding> $findings
+     * @param array<string, string>|null $publicStatus
+     * @return array<string, mixed>
+     */
+    private function deepResult(string $url, array $findings, InsideReport $inside, ?array $publicStatus, ?string $publicError, bool $reachable = true, bool $blocked = false): array
+    {
+        $in = (new InsideChecks($this->latest))->run($inside);
+        // Inside data wins: for an area it replaces the public status, and for a
+        // repeated id it replaces the public finding.
+        $insideIds = array_map(static fn (Finding $f): string => $f->id, $in['findings']);
+        $findings = array_values(array_filter(
+            $findings,
+            static fn (Finding $f): bool => !in_array($f->id, $insideIds, true)
+        ));
+        array_push($findings, ...$in['findings']);
+        if ($publicStatus === null) {
+            $status = array_map(static fn (string $s): string => $s === 'not_checked' ? $s : 'partial', $in['status']);
+        } else {
+            $status = array_merge($publicStatus, $in['status']);
+        }
+        [$vulnFindings, $ran] = $this->deepVulns($inside);
+        $out = $this->result($url, true, array_merge($findings, $vulnFindings), $status, true, $ran);
+        $out['reachable'] = $reachable;
+        $out['blocked'] = $blocked;
+        if ($publicError !== null) {
+            // The public side was not read, so a score would be a guess (and a blocked site
+            // could score better than an open one). Findings and area statuses stay.
+            $out['public_error'] = $publicError;
+            $out['score'] = null;
+            $out['verdict'] = null;
+        }
+        return $out;
+    }
+
+    /**
+     * The public page could not be read. Without an inside report this is a failure. With one,
+     * the result is still a deep result: inside and vulnerability findings, every area partial,
+     * and the public problem named in reachable, blocked and public_error.
+     *
+     * @return array<string, mixed>
+     */
+    private function stop(string $url, ?InsideReport $inside, string $error, bool $reachable, bool $blocked): array
+    {
+        if ($inside === null) {
+            return $this->fail($url, $error, $reachable, $blocked, false);
+        }
+        return $this->deepResult($url, [], $inside, null, $error, $reachable, $blocked);
+    }
+
+    /** @return array{0: list<Finding>, 1: bool} findings, and whether any lookup really ran */
+    private function deepVulns(InsideReport $r): array
+    {
+        $vulns = $this->vulns();
+        if ($vulns === null) {
+            return [[], false];
+        }
+        $core = $r->wp['version'] ?? null;
+        $core = is_string($core) && $core !== '' ? $core : null;
+        $themes = [];
+        $active = $r->themes['active'] ?? null;
+        if (is_array($active)) {
+            $themes[] = $active;
+        }
+        if (is_array($r->themes['parent'] ?? null)) {
+            $themes[] = $r->themes['parent'];
+        }
+        foreach (is_array($r->themes['inactive'] ?? null) ? $r->themes['inactive'] : [] as $t) {
+            if (is_array($t)) {
+                $themes[] = $t;
+            }
+        }
+        $themeItems = [];
+        foreach ($themes as $t) {
+            $themeItems[] = ['slug' => (string) ($t['slug'] ?? ''), 'version' => (string) ($t['version'] ?? ''),
+                'name' => (string) ($t['name'] ?? '')];
+        }
+        $ran = $core !== null;
+        foreach (array_merge($r->plugins, $themeItems) as $item) {
+            if ((string) ($item['slug'] ?? '') !== '' && (string) ($item['version'] ?? '') !== '') {
+                $ran = true;
+                break;
+            }
+        }
+        return [array_merge(
+            $vulns->forCore($core),
+            $vulns->forSoftware('plugin', $r->plugins),
+            $vulns->forSoftware('theme', $themeItems),
+        ), $ran];
     }
 
     /**
@@ -138,11 +259,11 @@ final class QuickScan
      *
      * @return array<string, mixed>
      */
-    private function certOnly(string $url, Response $home): array
+    private function certOnly(string $url, Response $home, ?InsideReport $inside): array
     {
         $certUrl = $home->finalUrl !== '' ? $home->finalUrl : $url;
         if (!str_starts_with($certUrl, 'https://')) {
-            return $this->fail($url, 'unreachable', false, false, false);
+            return $this->stop($url, $inside, 'unreachable', false, false);
         }
         $info = $this->fetcher->certInfo($certUrl);
         $now = strtotime(($this->now)());
@@ -150,7 +271,7 @@ final class QuickScan
         $validTo = $info['valid_to'] ?? null;
         if ($info === null) {
             // No handshake on the second try, so we cannot say the certificate is the problem.
-            return $this->fail($url, 'unreachable', false, false, false);
+            return $this->stop($url, $inside, 'unreachable', false, false);
         }
         if ($validTo !== null && $validTo < $now) {
             $finding = new Finding('ssl_expired', gmdate('Y-m-d', $validTo));
@@ -159,7 +280,10 @@ final class QuickScan
         }
         $status = ['security' => 'partial', 'updates' => 'not_checked', 'speed' => 'not_checked',
             'stability' => 'not_checked', 'seo' => 'not_checked'];
-        return $this->result($url, false, [$finding], $status);
+        if ($inside !== null) {
+            return $this->deepResult($url, [$finding], $inside, null, $finding->id);
+        }
+        return $this->result($url, false, [$finding], $status, false, false);
     }
 
     /**
@@ -167,7 +291,7 @@ final class QuickScan
      * @param array<string, string> $status
      * @return array<string, mixed>
      */
-    private function result(string $url, bool $isWp, array $findings, array $status): array
+    private function result(string $url, bool $isWp, array $findings, array $status, bool $deep = false, bool $vulnsRan = false): array
     {
         $scored = (new Scorer($this->catalog))->score($findings, $status);
         usort($findings, fn (Finding $a, Finding $b): int => $this->rank($a) <=> $this->rank($b));
@@ -175,7 +299,7 @@ final class QuickScan
         $out = [];
         foreach ($findings as $f) {
             $entry = $this->catalog->get($f->id);
-            $out[] = [
+            $row = [
                 'id' => $f->id,
                 'area' => $entry['area'],
                 'severity' => $entry['severity'],
@@ -184,11 +308,21 @@ final class QuickScan
                 'meaning' => $entry['meaning'],
                 'fix' => $entry['fix'],
             ];
+            if (isset($f->meta['link']) && $f->meta['link'] !== '') {
+                $row['source'] = [
+                    'name' => 'Wordfence Intelligence',
+                    'link' => $f->meta['link'],
+                    'notice' => $f->meta['notice'] ?? '',
+                ];
+            }
+            $out[] = $row;
         }
 
         return [
             'url' => $url,
-            'mode' => 'quick',
+            'mode' => $deep ? 'deep' : 'quick',
+            'deep' => $deep,
+            'vulns' => $vulnsRan && $this->vulns() !== null && $this->vulns()->checked() ? 'checked' : 'not_checked',
             'checked_at' => ($this->now)(),
             'reachable' => true,
             'blocked' => false,
@@ -252,6 +386,8 @@ final class QuickScan
         return [
             'url' => $url,
             'mode' => 'quick',
+            'deep' => false,
+            'vulns' => 'not_checked',
             'checked_at' => ($this->now)(),
             'reachable' => $reachable,
             'blocked' => $blocked,

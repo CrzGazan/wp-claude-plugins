@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<ruleset name="Diagnora Site Check">
+    <description>PHP 7.4 floor check for the plugin code.</description>
+    <file>diagnora-site-check.php</file>
+    <file>uninstall.php</file>
+    <file>includes</file>
+    <arg name="extensions" value="php"/>
+    <config name="testVersion" value="7.4-"/>
+    <rule ref="PHPCompatibilityWP"/>
+    <rule ref="WordPress.Security"/>
+    <rule ref="WordPress.DB"/>
+    <rule ref="WordPress.WP.AlternativeFunctions"/>
+    <rule ref="WordPress.WP.I18n"/>
+    <rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+        <properties>
+            <property name="prefixes" type="array">
+                <element value="wpsdc"/>
+                <element value="WPSiteDoctor"/>
+            </property>
+        </properties>
+    </rule>
+    <config name="minimum_supported_wp_version" value="6.0"/>
+    <rule ref="WordPress.WP.I18n">
+        <properties>
+            <property name="text_domain" type="array">
+                <element value="diagnora-site-check"/>
+            </property>
+        </properties>
+    </rule>
+</ruleset>

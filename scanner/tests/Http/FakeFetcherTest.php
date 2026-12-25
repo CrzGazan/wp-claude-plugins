@@ -19,4 +19,14 @@ final class FakeFetcherTest extends TestCase
         $this->assertSame(3, $f->count());
         $this->assertSame(2, Response::make(200, 'hi')->bytes);
     }
+
+    public function test_fake_fetcher_records_headers(): void
+    {
+        $f = new FakeFetcher();
+        $f->get('https://x/a', null, ['X-Site-Doctor-Code' => 'abc']);
+        $f->get('https://x/b');
+        $this->assertSame(['X-Site-Doctor-Code' => 'abc'], $f->headersFor('GET https://x/a'));
+        $this->assertSame([], $f->headersFor('GET https://x/b'));
+        $this->assertSame([], $f->headersFor('GET https://x/none'));
+    }
 }

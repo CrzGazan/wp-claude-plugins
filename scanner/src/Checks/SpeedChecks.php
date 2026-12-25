@@ -66,7 +66,7 @@ final class SpeedChecks implements CheckInterface
         }
         $big = [];
         foreach (array_slice($images, 0, self::MAX_IMAGE_HEADS) as $p) {
-            $r = $ctx->head($p);
+            $r = $ctx->headAt($p);
             if ($r->error === null && $r->status < 400 && (int) ($r->headers['content-length'] ?? 0) > self::BIG_IMAGE) {
                 $big[] = $p;
             }
@@ -88,7 +88,7 @@ final class SpeedChecks implements CheckInterface
             }
         }
         if ($asset !== null) {
-            $r = $ctx->head($asset);
+            $r = $ctx->headAt($asset);
             $cc = strtolower($r->headers['cache-control'] ?? '');
             $cached = preg_match('/\b(max-age|s-maxage|immutable)\b/', $cc) === 1 || isset($r->headers['expires']);
             if ($r->error === null && $r->status < 400 && !$cached) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace SiteDoctor\Mcp;
 
 use InvalidArgumentException;
+use SiteDoctor\Deep\ConnectorClient;
 use SiteDoctor\Http\UrlGuard;
 use SiteDoctor\QuickScan;
 use SiteDoctor\RateLimiter;
@@ -18,6 +19,11 @@ final class Server
     private const DESCRIPTION = 'Check the health of a WordPress website from its public address. '
         . 'Returns a score, area scores and findings.';
     private const TITLE = 'WP Site Doctor quick check';
+    private const DEEP_TITLE = 'WP Site Doctor deep check';
+    private const DEEP_DESCRIPTION = 'Check a WordPress website from the inside and the outside. '
+        . 'The site owner needs the free Diagnora Site Check plugin on the site and a code from it. '
+        . 'Returns a score, area scores and findings, including known security problems in plugins and themes.';
+    private const MAX_CODE = 100;
 
     /** @var callable|null */
     private $resolver;
@@ -27,6 +33,8 @@ final class Server
         private RateLimiter $limiter,
         private ResultCache $cache,
         private ScanSlots $slots,
+        private ConnectorClient $connector,
+        private RateLimiter $callbacks,
         ?callable $resolver = null,
     ) {
         $this->resolver = $resolver;
@@ -75,7 +83,7 @@ final class Server
                 return $this->ok($id, [
                     'protocolVersion' => is_string($v) && in_array($v, self::VERSIONS, true) ? $v : self::VERSIONS[0],
                     'capabilities' => ['tools' => new \stdClass()],
-                    'serverInfo' => ['name' => 'wp-site-doctor', 'version' => '0.1.0'],
+                    'serverInfo' => ['name' => 'wp-site-doctor', 'version' => '0.2.4'],
                 ]);
             case 'ping':
                 return $this->ok($id, new \stdClass());
@@ -97,6 +105,29 @@ final class Server
                         'readOnlyHint' => true,
                         'openWorldHint' => true,
                     ],
+                ], [
+                    'name' => 'deep_scan',
+                    'title' => self::DEEP_TITLE,
+                    'description' => self::DEEP_DESCRIPTION,
+                    'inputSchema' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'url' => [
+                                'type' => 'string',
+                                'description' => 'The website address, like mysite.com',
+                            ],
+                            'code' => [
+                                'type' => 'string',
+                                'description' => 'The access code from the Diagnora Site Check plugin on the site',
+                            ],
+                        ],
+                        'required' => ['url', 'code'],
+                    ],
+                    'annotations' => [
+                        'title' => self::DEEP_TITLE,
+                        'readOnlyHint' => true,
+                        'openWorldHint' => true,
+                    ],
                 ]]]);
             case 'tools/call':
                 return $this->callTool($id, $params);
@@ -107,7 +138,8 @@ final class Server
     /** @param array<string, mixed> $params */
     private function callTool(int|string $id, array $params): array
     {
-        if (($params['name'] ?? null) !== 'quick_scan') {
+        $name = $params['name'] ?? null;
+        if ($name !== 'quick_scan' && $name !== 'deep_scan') {
             return $this->error($id, -32602, 'Unknown tool');
         }
         $args = $params['arguments'] ?? [];
@@ -120,6 +152,16 @@ final class Server
             $normalized = UrlGuard::normalize($url);
         } catch (InvalidArgumentException) {
             return $this->ok($id, $this->toolResult($this->scan->run($url)));
+        }
+
+        if ($name === 'deep_scan') {
+            try {
+                // Keep the folder: WordPress may live in one, like example.com/blog/.
+                $base = UrlGuard::normalizeWithPath($url);
+            } catch (InvalidArgumentException) {
+                return $this->ok($id, $this->toolResult($this->deepFailure('', 'invalid_url')));
+            }
+            return $this->deepScan($id, $url, $base, is_array($args) ? ($args['code'] ?? null) : null);
         }
 
         $hit = $this->cache->get($normalized);
@@ -145,10 +187,7 @@ final class Server
                 return $this->ok($id, $this->toolResult($result));
             }
             if (!$this->limiter->allow($host, $ips)) {
-                $text = $this->limiter->lastRefusal() === 'global'
-                    ? 'Many sites are being checked right now. Please try again later.'
-                    : 'This site was checked a lot in the last hour. Please try again later.';
-                return $this->ok($id, $this->toolError($text));
+                return $this->ok($id, $this->toolError($this->refusal($this->limiter)));
             }
             $result = $this->scan->run($url);
             $result['cached'] = false;
@@ -157,6 +196,69 @@ final class Server
             $this->slots->release($slot);
         }
         return $this->ok($id, $this->toolResult($result));
+    }
+
+    /**
+     * The deep check. The code is a secret: it goes only to the connector call, and never
+     * into a result, the cache, a log or an exception message. Results are never cached.
+     */
+    private function deepScan(int|string $id, string $url, string $base, #[\SensitiveParameter] mixed $code): array
+    {
+        if (!is_string($code) || $code === '' || strlen($code) > self::MAX_CODE
+            || preg_match('/^[A-Za-z0-9_-]+\z/', $code) !== 1) {
+            return $this->ok($id, $this->toolResult($this->deepFailure($base, 'code_invalid')));
+        }
+
+        $host = (string) parse_url($base, PHP_URL_HOST);
+        $slot = $this->slots->acquire();
+        if ($slot === null) {
+            return $this->ok($id, $this->toolError('Busy right now. Please try again in a minute.'));
+        }
+        try {
+            try {
+                $ips = UrlGuard::assertPublic($base, $this->resolver);
+            } catch (\Throwable $e) {
+                return $this->ok($id, $this->toolResult($this->deepFailure(
+                    $e instanceof InvalidArgumentException ? $base : '',
+                    $e instanceof InvalidArgumentException ? $e->getMessage() : 'internal_error'
+                )));
+            }
+            // Every callback is charged to its own budget, even when the code is wrong.
+            if (!$this->callbacks->allow($host, $ips)) {
+                return $this->ok($id, $this->toolError($this->refusal($this->callbacks)));
+            }
+            try {
+                $res = $this->connector->fetch($base, $code);
+            } catch (\Throwable) {
+                return $this->ok($id, $this->toolResult($this->deepFailure($base, 'internal_error')));
+            }
+            if (!$res['ok'] || $res['report'] === null) {
+                return $this->ok($id, $this->toolResult($this->deepFailure($base, (string) ($res['error'] ?? 'connector_error'))));
+            }
+            if (!$this->limiter->allow($host, $ips)) {
+                return $this->ok($id, $this->toolError($this->refusal($this->limiter)));
+            }
+            $result = $this->scan->run($url, $res['report']);
+            $result['cached'] = false;
+        } finally {
+            $this->slots->release($slot);
+        }
+        return $this->ok($id, $this->toolResult($result));
+    }
+
+    private function refusal(RateLimiter $limiter): string
+    {
+        return $limiter->lastRefusal() === 'global'
+            ? 'Many sites are being checked right now. Please try again later.'
+            : 'This site was checked a lot in the last hour. Please try again later.';
+    }
+
+    /** @return array<string, mixed> */
+    private function deepFailure(string $url, string $error): array
+    {
+        $result = $this->scan->failure($url, $error);
+        $result['cached'] = false;
+        return $result;
     }
 
     /** @param array<string, mixed> $result */

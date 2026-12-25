@@ -1,0 +1,88 @@
+{
+    "schema_version": 1,
+    "plugin_version": "0.1.0",
+    "wp": {
+        "version": "6.7.1",
+        "core_update": "6.7.2",
+        "core_auto_updates": "minor"
+    },
+    "php": {
+        "version": "8.3.6",
+        "memory_limit_mb": -1,
+        "max_execution_time": 0,
+        "upload_max_mb": 2
+    },
+    "plugins": [
+        {
+            "slug": "akismet",
+            "name": "Akismet",
+            "version": "5.3",
+            "active": true,
+            "update": "5.3.1"
+        },
+        {
+            "slug": "hello",
+            "name": "Hello Dolly",
+            "version": "1.7.2",
+            "active": false,
+            "update": null
+        }
+    ],
+    "themes": {
+        "active": {
+            "slug": "astra-child",
+            "name": "Astra Child",
+            "version": "1.0",
+            "update": null
+        },
+        "inactive": [
+            {
+                "slug": "twentytwentyfour",
+                "version": "1.2"
+            }
+        ],
+        "parent": {
+            "slug": "astra",
+            "name": "Astra",
+            "version": "4.6",
+            "update": "4.7"
+        }
+    },
+    "users": {
+        "admin_count": 2,
+        "admin_login_exists": false
+    },
+    "flags": {
+        "file_edit_disabled": false,
+        "wp_debug": false,
+        "debug_display": false,
+        "script_debug": false,
+        "search_discouraged": false,
+        "plain_permalinks": false
+    },
+    "site_health": [
+        {
+            "test": "php_extensions",
+            "status": "recommended"
+        },
+        {
+            "test": "ssl_support",
+            "status": "good"
+        }
+    ],
+    "db": {
+        "size_mb": 120.5,
+        "autoload_kb": 800,
+        "cron_overdue": 0
+    },
+    "object_cache": false,
+    "woocommerce": false,
+    "errors": {
+        "fatal": 0,
+        "warning": 1,
+        "notice": 1,
+        "deprecated": 0
+    },
+    "backup_plugin": false,
+    "disk_free_mb": 20480
+}

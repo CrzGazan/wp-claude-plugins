@@ -20,6 +20,7 @@ if (is_file($root . '/vendor/autoload.php')) {
     });
 }
 
+use SiteDoctor\Deep\ConnectorClient;
 use SiteDoctor\Findings\Catalog;
 use SiteDoctor\Http\CurlFetcher;
 use SiteDoctor\Mcp\Server;
@@ -27,19 +28,36 @@ use SiteDoctor\QuickScan;
 use SiteDoctor\RateLimiter;
 use SiteDoctor\ResultCache;
 use SiteDoctor\ScanSlots;
+use SiteDoctor\Vulns\VulnChecks;
+use SiteDoctor\Vulns\VulnIndex;
 use SiteDoctor\WpLatest;
 
 try {
     $var = $root . '/var';
     $fetcher = new CurlFetcher();
+    $body = (string) file_get_contents('php://input', false, null, 0, 65538);
+
+    // The vulnerability index costs a lot of memory to load, so it loads only when a scan
+    // really runs (after the limiter says yes). The load time is not counted against the scan deadline, which also covers the callback.
+    // var/config.php (wordfence_api_key) is for the updater only and is not read here.
+    $vulns = static function () use ($var, $fetcher): VulnChecks {
+        return $fetcher->outsideDeadline(
+            static fn (): VulnChecks => new VulnChecks(VulnIndex::load(is_dir($var . '/vulns/current') ? $var . '/vulns/current' : $var . '/vulns/index.json'))
+        );
+    };
+
     $server = new Server(
-        new QuickScan($fetcher, Catalog::load($root . '/findings.json'), new WpLatest($fetcher, $var . '/wp-latest.json')),
+        new QuickScan($fetcher, Catalog::load($root . '/findings.json'), new WpLatest($fetcher, $var . '/wp-latest.json'), $vulns),
         new RateLimiter($var . '/rate'),
         new ResultCache($var . '/cache'),
         new ScanSlots($var . '/slots'),
+        new ConnectorClient($fetcher),
+        // Callbacks to owners' sites are charged here, even when the code is wrong:
+        // 20 per site and 40 per site IP an hour. No total cap, so one person cannot
+        // switch off deep checks for everyone (see docs/DEPLOY.md, deep check limits).
+        new RateLimiter($var . '/callback', null, null, null, 20, 40, RateLimiter::NO_LIMIT),
     );
 
-    $body = (string) file_get_contents('php://input', false, null, 0, 65538);
     $response = $server->handle((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'), $body);
 
     http_response_code($response['status']);

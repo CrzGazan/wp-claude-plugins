@@ -1,0 +1,164 @@
+{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+        "content": [
+            {
+                "type": "text",
+                "text": "{\"url\":\"https://example.com/\",\"mode\":\"deep\",\"deep\":true,\"vulns\":\"checked\",\"checked_at\":\"2026-12-16T10:00:00Z\",\"reachable\":true,\"blocked\":false,\"is_wordpress\":true,\"score\":67,\"verdict\":\"Needs attention\",\"areas\":{\"security\":{\"score\":35,\"status\":\"checked\"},\"updates\":{\"score\":70,\"status\":\"checked\"},\"speed\":{\"score\":90,\"status\":\"checked\"},\"stability\":{\"score\":80,\"status\":\"checked\"},\"seo\":{\"score\":90,\"status\":\"checked\"}},\"findings\":[{\"id\":\"vulnerable_plugin\",\"area\":\"security\",\"severity\":\"red\",\"evidence\":\"akismet 5.3: Akismet bug (fixed in 5.3.1)\",\"title\":\"A plugin on your site has a known security hole\",\"meaning\":\"Security researchers have published a weakness in a plugin on your site, turned on or off. Attackers can use it to break into sites that are not updated.\",\"fix\":\"Update the plugin now. If no update exists, turn the plugin off until a fix comes.\",\"source\":{\"name\":\"Wordfence Intelligence\",\"link\":\"https://www.wordfence.com/threat-intel/vulnerabilities/id/x\",\"notice\":\"Wordfence notice\"}},{\"id\":\"hsts_missing\",\"area\":\"security\",\"severity\":\"yellow\",\"evidence\":\"\",\"title\":\"Secure connection is not forced for returning visitors\",\"meaning\":\"Browsers are not told to always use the secure version of your site. This is a small gap, not an emergency.\",\"fix\":\"Ask your developer to turn on the secure connection setting. Your host or a security plugin can often do this.\"},{\"id\":\"security_headers_missing\",\"area\":\"security\",\"severity\":\"yellow\",\"evidence\":\"x-content-type-options, referrer-policy, x-frame-options\",\"title\":\"Some browser safety settings are missing\",\"meaning\":\"Your site does not send a few extra safety hints that browsers like. This makes some attacks easier.\",\"fix\":\"Ask your developer to add the standard security headers. A security plugin can also add them.\"},{\"id\":\"wp_version_visible\",\"area\":\"security\",\"severity\":\"yellow\",\"evidence\":\"6.7.1\",\"title\":\"Your WordPress version is shown in your page code\",\"meaning\":\"Anyone can see which WordPress version you run. It is a small risk, and it is easy to fix.\",\"fix\":\"Ask your developer to hide the version number. A security plugin can also do this.\"},{\"id\":\"file_editing_on\",\"area\":\"security\",\"severity\":\"yellow\",\"evidence\":\"\",\"title\":\"Code editing is allowed inside WordPress\",\"meaning\":\"Anyone who logs in as an administrator can change site code from the dashboard. If an account is stolen, this helps the attacker.\",\"fix\":\"Ask your developer to turn off the built-in file editor.\"},{\"id\":\"plugin_updates_waiting\",\"area\":\"updates\",\"severity\":\"yellow\",\"evidence\":\"akismet\",\"title\":\"Some plugins have updates waiting\",\"meaning\":\"Updates often fix security holes and bugs. The longer they wait, the more risk your site carries.\",\"fix\":\"Open Dashboard, then Updates, and update the plugins. Make a backup first if you can.\"},{\"id\":\"theme_update_waiting\",\"area\":\"updates\",\"severity\":\"yellow\",\"evidence\":\"Astra (parent theme)\",\"title\":\"Your theme has an update waiting\",\"meaning\":\"An old theme can have bugs or security holes that newer versions fix.\",\"fix\":\"Make a backup, then update the theme in Dashboard, then Updates. Ask your developer first if you changed the theme files.\"},{\"id\":\"php_security_only\",\"area\":\"updates\",\"severity\":\"yellow\",\"evidence\":\"8.3.6\",\"title\":\"Your PHP version only gets security fixes now\",\"meaning\":\"PHP is the engine that runs your site. This version no longer gets new features or bug fixes, and it will lose all support soon.\",\"fix\":\"Ask your host to move your site to a newer PHP version.\"},{\"id\":\"no_compression\",\"area\":\"speed\",\"severity\":\"yellow\",\"evidence\":\"\",\"title\":\"Your pages are not compressed\",\"meaning\":\"Your server sends pages at full size. Compression can make them much smaller and faster.\",\"fix\":\"Ask your host to turn on Gzip or Brotli. A caching plugin can often turn it on too.\"},{\"id\":\"php_errors_logged\",\"area\":\"stability\",\"severity\":\"yellow\",\"evidence\":\"2 PHP warnings or notices in the log\",\"title\":\"Your site is writing errors to its log\",\"meaning\":\"The site log has recent errors from PHP, the engine that runs your site. They may be small, but they can point to a plugin or theme that is not working well.\",\"fix\":\"Ask your developer to read the error log and fix the cause.\"},{\"id\":\"no_backup_plugin\",\"area\":\"stability\",\"severity\":\"yellow\",\"evidence\":\"\",\"title\":\"We could not see a backup plugin\",\"meaning\":\"We found no backup plugin on your site. Your host may already back up your site, so this may be fine.\",\"fix\":\"Ask your host if they keep backups and how to restore one. If they do not, ask your developer to set up backups.\"},{\"id\":\"sitemap_missing\",\"area\":\"seo\",\"severity\":\"yellow\",\"evidence\":\"\",\"title\":\"No sitemap was found\",\"meaning\":\"A sitemap helps Google find all your pages. We could not find one at the usual addresses.\",\"fix\":\"Turn on the sitemap in your SEO plugin, or use the one built into WordPress.\"}],\"error\":null,\"cached\":false}"
+            }
+        ],
+        "structuredContent": {
+            "url": "https://example.com/",
+            "mode": "deep",
+            "deep": true,
+            "vulns": "checked",
+            "checked_at": "2026-12-16T10:00:00Z",
+            "reachable": true,
+            "blocked": false,
+            "is_wordpress": true,
+            "score": 67,
+            "verdict": "Needs attention",
+            "areas": {
+                "security": {
+                    "score": 35,
+                    "status": "checked"
+                },
+                "updates": {
+                    "score": 70,
+                    "status": "checked"
+                },
+                "speed": {
+                    "score": 90,
+                    "status": "checked"
+                },
+                "stability": {
+                    "score": 80,
+                    "status": "checked"
+                },
+                "seo": {
+                    "score": 90,
+                    "status": "checked"
+                }
+            },
+            "findings": [
+                {
+                    "id": "vulnerable_plugin",
+                    "area": "security",
+                    "severity": "red",
+                    "evidence": "akismet 5.3: Akismet bug (fixed in 5.3.1)",
+                    "title": "A plugin on your site has a known security hole",
+                    "meaning": "Security researchers have published a weakness in a plugin on your site, turned on or off. Attackers can use it to break into sites that are not updated.",
+                    "fix": "Update the plugin now. If no update exists, turn the plugin off until a fix comes.",
+                    "source": {
+                        "name": "Wordfence Intelligence",
+                        "link": "https://www.wordfence.com/threat-intel/vulnerabilities/id/x",
+                        "notice": "Wordfence notice"
+                    }
+                },
+                {
+                    "id": "hsts_missing",
+                    "area": "security",
+                    "severity": "yellow",
+                    "evidence": "",
+                    "title": "Secure connection is not forced for returning visitors",
+                    "meaning": "Browsers are not told to always use the secure version of your site. This is a small gap, not an emergency.",
+                    "fix": "Ask your developer to turn on the secure connection setting. Your host or a security plugin can often do this."
+                },
+                {
+                    "id": "security_headers_missing",
+                    "area": "security",
+                    "severity": "yellow",
+                    "evidence": "x-content-type-options, referrer-policy, x-frame-options",
+                    "title": "Some browser safety settings are missing",
+                    "meaning": "Your site does not send a few extra safety hints that browsers like. This makes some attacks easier.",
+                    "fix": "Ask your developer to add the standard security headers. A security plugin can also add them."
+                },
+                {
+                    "id": "wp_version_visible",
+                    "area": "security",
+                    "severity": "yellow",
+                    "evidence": "6.7.1",
+                    "title": "Your WordPress version is shown in your page code",
+                    "meaning": "Anyone can see which WordPress version you run. It is a small risk, and it is easy to fix.",
+                    "fix": "Ask your developer to hide the version number. A security plugin can also do this."
+                },
+                {
+                    "id": "file_editing_on",
+                    "area": "security",
+                    "severity": "yellow",
+                    "evidence": "",
+                    "title": "Code editing is allowed inside WordPress",
+                    "meaning": "Anyone who logs in as an administrator can change site code from the dashboard. If an account is stolen, this helps the attacker.",
+                    "fix": "Ask your developer to turn off the built-in file editor."
+                },
+                {
+                    "id": "plugin_updates_waiting",
+                    "area": "updates",
+                    "severity": "yellow",
+                    "evidence": "akismet",
+                    "title": "Some plugins have updates waiting",
+                    "meaning": "Updates often fix security holes and bugs. The longer they wait, the more risk your site carries.",
+                    "fix": "Open Dashboard, then Updates, and update the plugins. Make a backup first if you can."
+                },
+                {
+                    "id": "theme_update_waiting",
+                    "area": "updates",
+                    "severity": "yellow",
+                    "evidence": "Astra (parent theme)",
+                    "title": "Your theme has an update waiting",
+                    "meaning": "An old theme can have bugs or security holes that newer versions fix.",
+                    "fix": "Make a backup, then update the theme in Dashboard, then Updates. Ask your developer first if you changed the theme files."
+                },
+                {
+                    "id": "php_security_only",
+                    "area": "updates",
+                    "severity": "yellow",
+                    "evidence": "8.3.6",
+                    "title": "Your PHP version only gets security fixes now",
+                    "meaning": "PHP is the engine that runs your site. This version no longer gets new features or bug fixes, and it will lose all support soon.",
+                    "fix": "Ask your host to move your site to a newer PHP version."
+                },
+                {
+                    "id": "no_compression",
+                    "area": "speed",
+                    "severity": "yellow",
+                    "evidence": "",
+                    "title": "Your pages are not compressed",
+                    "meaning": "Your server sends pages at full size. Compression can make them much smaller and faster.",
+                    "fix": "Ask your host to turn on Gzip or Brotli. A caching plugin can often turn it on too."
+                },
+                {
+                    "id": "php_errors_logged",
+                    "area": "stability",
+                    "severity": "yellow",
+                    "evidence": "2 PHP warnings or notices in the log",
+                    "title": "Your site is writing errors to its log",
+                    "meaning": "The site log has recent errors from PHP, the engine that runs your site. They may be small, but they can point to a plugin or theme that is not working well.",
+                    "fix": "Ask your developer to read the error log and fix the cause."
+                },
+                {
+                    "id": "no_backup_plugin",
+                    "area": "stability",
+                    "severity": "yellow",
+                    "evidence": "",
+                    "title": "We could not see a backup plugin",
+                    "meaning": "We found no backup plugin on your site. Your host may already back up your site, so this may be fine.",
+                    "fix": "Ask your host if they keep backups and how to restore one. If they do not, ask your developer to set up backups."
+                },
+                {
+                    "id": "sitemap_missing",
+                    "area": "seo",
+                    "severity": "yellow",
+                    "evidence": "",
+                    "title": "No sitemap was found",
+                    "meaning": "A sitemap helps Google find all your pages. We could not find one at the usual addresses.",
+                    "fix": "Turn on the sitemap in your SEO plugin, or use the one built into WordPress."
+                }
+            ],
+            "error": null,
+            "cached": false
+        },
+        "isError": false
+    }
+}
