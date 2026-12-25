@@ -1,0 +1,40 @@
+# Sends the Diagnora Site Check plugin to wordpress.org (SVN).
+# Run it by hand: Actions tab > "Deploy Diagnora to wordpress.org" > Run workflow.
+# Needs two repository secrets: SVN_USERNAME (Ashot2oo1) and SVN_PASSWORD (the SVN password from your wordpress.org profile).
+name: Deploy Diagnora to wordpress.org
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Plugin version to publish (must match Version and Stable tag)"
+        required: true
+        default: "0.1.4"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version matches the plugin files
+        run: |
+          V="${{ github.event.inputs.version }}"
+          grep -q "Version:[[:space:]]*$V\$" wordpress/diagnora-site-check/diagnora-site-check.php || { echo "Version header is not $V"; exit 1; }
+          grep -q "^Stable tag:[[:space:]]*$V\$" wordpress/diagnora-site-check/readme.txt || { echo "Stable tag is not $V"; exit 1; }
+
+      - name: Build the plugin files (same rules as .distignore)
+        run: |
+          mkdir -p build
+          rsync -a --exclude-from=wordpress/diagnora-site-check/.distignore wordpress/diagnora-site-check/ build/
+          ls -la build
+
+      - name: Deploy to wordpress.org
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: diagnora-site-check
+          VERSION: ${{ github.event.inputs.version }}
+          BUILD_DIR: build
+          ASSETS_DIR: .wordpress-org
