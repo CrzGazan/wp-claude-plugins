@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace SiteDoctor\Checks;
 
 use SiteDoctor\Findings\Finding;
+use SiteDoctor\Http\CheckPage;
 use SiteDoctor\SiteContext;
 
 final class SeoChecks implements CheckInterface
@@ -86,8 +87,9 @@ final class SeoChecks implements CheckInterface
         $unknown = false;
         foreach (['/wp-sitemap.xml', '/sitemap_index.xml', '/sitemap.xml'] as $p) {
             $r = $ctx->fetch($p);
-            if ($r->error !== null) {
-                // budget, timeout or a redirect off the site: we do not know
+            if ($r->error !== null || !in_array($r->status, [404, 410], true) || CheckPage::is($r)) {
+                // Budget, timeout, a redirect off the site, a firewall or a server error: we do not
+                // know. Only a real 404 or 410 says that the file is not there.
                 $unknown = true;
             }
             if ($r->error === null && $r->status === 200
@@ -96,7 +98,10 @@ final class SeoChecks implements CheckInterface
                 break;
             }
         }
-        if (!$found && !$unknown) {
+        if (!$found && $unknown) {
+            $f[] = new Finding('sitemap_not_checked');
+            $this->status = 'partial';
+        } elseif (!$found) {
             $f[] = new Finding('sitemap_missing');
         }
 

@@ -57,6 +57,14 @@ final class PhpSupportTest extends TestCase
         $this->assertSame('security', PhpSupport::status('8.2', (int) strtotime('2025-01-01 00:00:00 UTC')));
     }
 
+    public function test_security_until_is_a_plain_date(): void
+    {
+        $this->assertSame('31 December 2027', PhpSupport::securityUntil('8.3.14'));
+        $this->assertSame('31 December 2026', PhpSupport::securityUntil('8.2.10-1ubuntu'));
+        $this->assertNull(PhpSupport::securityUntil('9.9'));
+        $this->assertNull(PhpSupport::securityUntil('banana'));
+    }
+
     public function test_updated_constant(): void
     {
         $this->assertSame('2026-12-16', PhpSupport::UPDATED);

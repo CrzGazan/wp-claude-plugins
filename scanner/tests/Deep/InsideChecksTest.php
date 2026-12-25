@@ -117,6 +117,7 @@ final class InsideChecksTest extends TestCase
         $f = $this->findings(function ($d) { $d['php']['version'] = '8.2.10'; return $d; });
         $this->assertSame(['php_security_only'], array_keys($f));
         $this->assertSame('8.2.10', $f['php_security_only']->evidence);
+        $this->assertSame('31 December 2026', $f['php_security_only']->meta['date']);
         $this->assertNotContains('php_security_only', $this->ids());
     }
 

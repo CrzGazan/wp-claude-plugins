@@ -14,6 +14,7 @@ use SiteDoctor\Checks\StabilityChecks;
 use SiteDoctor\Checks\UpdatesChecks;
 use SiteDoctor\Findings\Catalog;
 use SiteDoctor\Findings\Finding;
+use SiteDoctor\Http\CheckPage;
 use SiteDoctor\Http\FetcherInterface;
 use SiteDoctor\Http\Response;
 use SiteDoctor\Http\UrlGuard;
@@ -22,7 +23,6 @@ use SiteDoctor\Vulns\VulnChecks;
 final class QuickScan
 {
     private const AREA_ORDER = ['security' => 0, 'updates' => 1, 'speed' => 2, 'stability' => 3, 'seo' => 4];
-    private const MAX_CHALLENGE_BYTES = 20480;
     private const MAX_EVIDENCE = 200;
 
     /** @var callable|null */
@@ -305,7 +305,8 @@ final class QuickScan
                 'severity' => $entry['severity'],
                 'evidence' => mb_substr($f->evidence, 0, self::MAX_EVIDENCE),
                 'title' => $entry['title'],
-                'meaning' => $entry['meaning'],
+                // Some texts hold a {date} that depends on the site, such as the end of PHP support.
+                'meaning' => strtr($entry['meaning'], ['{date}' => $f->meta['date'] ?? 'a later date']),
                 'fix' => $entry['fix'],
             ];
             if (isset($f->meta['link']) && $f->meta['link'] !== '') {
@@ -368,15 +369,15 @@ final class QuickScan
         if ($r->status === 401 || $r->status === 403 || $r->status === 429) {
             return true;
         }
-        if ($r->status >= 200 && $r->status <= 499 && strlen($r->body) < self::MAX_CHALLENGE_BYTES) {
-            return stripos($r->body, 'cf-challenge') !== false || stripos($r->body, 'captcha') !== false;
-        }
-        return false;
+        return CheckPage::is($r);
     }
 
     private function rank(Finding $f): int
     {
         $entry = $this->catalog->get($f->id);
+        if (($entry['points'] ?? null) === 0) {
+            return 20 + self::AREA_ORDER[$entry['area']]; // a note, not a problem: always last
+        }
         return ($entry['severity'] === 'red' ? 0 : 10) + self::AREA_ORDER[$entry['area']];
     }
 

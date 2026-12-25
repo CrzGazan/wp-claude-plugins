@@ -85,7 +85,7 @@ final class ServerTest extends TestCase
             'params' => ['protocolVersion' => '2025-03-26']]);
         $this->assertSame('2025-03-26', $r['result']['protocolVersion']);
         $this->assertSame('wp-site-doctor', $r['result']['serverInfo']['name']);
-        $this->assertSame('0.2.4', $r['result']['serverInfo']['version']);
+        $this->assertSame('0.2.5', $r['result']['serverInfo']['version']);
         $this->assertArrayHasKey('tools', $r['result']['capabilities']);
         $r = $this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'initialize',
             'params' => ['protocolVersion' => '1999-01-01']]);
@@ -126,7 +126,7 @@ final class ServerTest extends TestCase
     public function test_server_version_0_2_0(): void
     {
         $r = $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => []]);
-        $this->assertSame('0.2.4', $r['result']['serverInfo']['version']);
+        $this->assertSame('0.2.5', $r['result']['serverInfo']['version']);
     }
 
     private const CODE = 'SECRETCODE_abc-123';

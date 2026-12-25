@@ -240,6 +240,15 @@
     "fix": "Turn on the sitemap in your SEO plugin, or use the one built into WordPress."
   },
   {
+    "id": "sitemap_not_checked",
+    "area": "seo",
+    "severity": "yellow",
+    "points": 0,
+    "title": "We could not check your sitemap",
+    "meaning": "A sitemap helps Google find all your pages. Your site did not give us a clear answer, so we do not know if you have one. This does not lower your score.",
+    "fix": "Open yoursite.com/sitemap.xml or yoursite.com/sitemap_index.xml in your browser. If you see a list of links, all is well."
+  },
+  {
     "id": "viewport_missing",
     "area": "seo",
     "severity": "yellow",
@@ -316,8 +325,8 @@
     "area": "updates",
     "severity": "yellow",
     "title": "Your PHP version only gets security fixes now",
-    "meaning": "PHP is the engine that runs your site. This version no longer gets new features or bug fixes, and it will lose all support soon.",
-    "fix": "Ask your host to move your site to a newer PHP version."
+    "meaning": "PHP is the engine that runs your site. This version no longer gets new features or bug fixes. It gets security fixes until {date}.",
+    "fix": "Ask your host to move your site to a newer PHP version before that date."
   },
   {
     "id": "php_end_of_life",

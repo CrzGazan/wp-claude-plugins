@@ -153,8 +153,36 @@ final class QuickScanTest extends TestCase
             '429' => [Response::make(429, 'Slow down')],
             '401' => [Response::make(401, 'Login required')],
             'cf-challenge' => [Response::make(200, '<div id="cf-challenge-running"></div>')],
+            'imunify360' => [Response::make(200, Http\CheckPageTest::IMUNIFY_NEW)],
+            'cloudflare 503' => [Response::make(503, '<html><head><title>Just a moment...</title></head></html>')],
             'captcha 200' => [Response::make(200, '<p>Please solve the CAPTCHA</p>')],
         ];
+    }
+
+    public function test_firewall_only_on_the_sitemap_is_a_note_at_the_end(): void
+    {
+        $f = new FakeFetcher([
+            'GET https://half.com/' => Response::make(200, self::HTML),
+            'GET https://half.com/wp-sitemap.xml' => Response::make(200, Http\CheckPageTest::IMUNIFY_NEW),
+        ]);
+        $r = $this->scanner($f)->run('half.com');
+        $this->assertNull($r['error']);
+        $this->assertSame('sitemap_not_checked', $r['findings'][array_key_last($r['findings'])]['id']);
+        $this->assertSame(['score' => 100, 'status' => 'partial'], $r['areas']['seo']);
+    }
+
+    public function test_deep_php_text_shows_the_real_end_date(): void
+    {
+        $f = new FakeFetcher(['GET https://example.com/' => Response::make(200, self::HTML)]);
+        foreach (['8.2.10' => '31 December 2026', '8.3.14' => '31 December 2027'] as $version => $date) {
+            $d = InsideReportTest::sample();
+            $d['php']['version'] = $version;
+            $r = $this->scanner($f)->run('example.com', InsideReport::fromArray($d));
+            $row = array_values(array_filter($r['findings'], fn ($x) => $x['id'] === 'php_security_only'))[0];
+            $this->assertStringContainsString('until ' . $date . '.', $row['meaning']);
+            $this->assertStringNotContainsString('soon', $row['meaning']);
+        }
+        $this->assertStringNotContainsString('{date}', json_encode($r['findings']));
     }
 
     public function test_long_page_mentioning_captcha_is_not_blocked(): void

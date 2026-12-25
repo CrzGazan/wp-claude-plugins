@@ -8,7 +8,7 @@ use InvalidArgumentException;
 
 final class Catalog
 {
-    /** @param array<string, array{id:string,area:string,severity:string,title:string,meaning:string,fix:string}> $entries */
+    /** @param array<string, array{id:string,area:string,severity:string,title:string,meaning:string,fix:string,points?:int}> $entries */
     private function __construct(private readonly array $entries)
     {
     }
@@ -30,7 +30,7 @@ final class Catalog
         return new self($entries);
     }
 
-    /** @return array{id:string,area:string,severity:string,title:string,meaning:string,fix:string} */
+    /** @return array{id:string,area:string,severity:string,title:string,meaning:string,fix:string,points?:int} */
     public function get(string $id): array
     {
         if (!isset($this->entries[$id])) {
@@ -39,7 +39,7 @@ final class Catalog
         return $this->entries[$id];
     }
 
-    /** @return list<array{id:string,area:string,severity:string,title:string,meaning:string,fix:string}> */
+    /** @return list<array{id:string,area:string,severity:string,title:string,meaning:string,fix:string,points?:int}> */
     public function all(): array
     {
         return array_values($this->entries);

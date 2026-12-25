@@ -33,7 +33,7 @@ final class Scorer
         $loss = array_fill_keys(array_keys(self::WEIGHTS), 0);
         foreach ($findings as $finding) {
             $entry = $this->catalog->get($finding->id);
-            $loss[$entry['area']] += self::POINTS[$entry['severity']] ?? 0;
+            $loss[$entry['area']] += $entry['points'] ?? self::POINTS[$entry['severity']] ?? 0;
         }
 
         $areas = [];

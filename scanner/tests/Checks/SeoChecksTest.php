@@ -8,6 +8,7 @@ use SiteDoctor\Checks\SeoChecks;
 use SiteDoctor\Http\Response;
 use SiteDoctor\SiteContext;
 use SiteDoctor\Tests\Fakes\FakeFetcher;
+use SiteDoctor\Tests\Http\CheckPageTest;
 
 final class SeoChecksTest extends TestCase
 {
@@ -169,20 +170,21 @@ final class SeoChecksTest extends TestCase
 
     public function test_sitemap_soft_404_html_is_not_a_sitemap(): void
     {
+        // A 200 page that is no sitemap proves nothing, so it is "could not check", not "missing".
         $r = ['GET https://x/wp-sitemap.xml' => Response::make(200, '<html>Not found</html>')];
-        $this->assertSame(['sitemap_missing'], $this->scan($this->ok(), $r, false)[0]);
+        $this->assertSame(['sitemap_not_checked'], $this->scan($this->ok(), $r, false)[0]);
         $r = ['GET https://x/sitemap.xml' => Response::make(200, '<sitemapindex></sitemapindex>')];
         $this->assertSame([], $this->scan($this->ok(), $r, false)[0]);
     }
 
-    public function test_budget_exhausted_gives_no_findings(): void
+    public function test_budget_exhausted_gives_no_problem_findings(): void
     {
         $b = Response::make(0, '', [], ['error' => 'request_budget']);
         $routes = [
             'GET https://x/wp-sitemap.xml' => $b, 'GET https://x/sitemap_index.xml' => $b, 'GET https://x/sitemap.xml' => $b,
             'HEAD https://x/a' => $b,
         ];
-        $this->assertSame([], $this->scan($this->ok(self::GOOD . '<a href="/a">a</a>'), $routes, false)[0]);
+        $this->assertSame(['sitemap_not_checked'], $this->scan($this->ok(self::GOOD . '<a href="/a">a</a>'), $routes, false)[0]);
     }
 
     public function test_page_relative_links_skipped(): void
@@ -205,6 +207,34 @@ final class SeoChecksTest extends TestCase
     {
         $off = Response::make(301, '', ['location' => 'https://other.net/sitemap.xml'], ['error' => 'offsite_redirect']);
         $r = ['GET https://x/wp-sitemap.xml' => $off, 'GET https://x/sitemap_index.xml' => $off, 'GET https://x/sitemap.xml' => $off];
-        $this->assertNotContains('sitemap_missing', $this->scan($this->ok(), $r, false)[0]);
+        $this->assertSame(['sitemap_not_checked'], $this->scan($this->ok(), $r, false)[0]);
+    }
+
+    public function test_sitemap_missing_only_for_404_and_410(): void
+    {
+        $all = static fn (Response $a): array => [
+            'GET https://x/wp-sitemap.xml' => $a, 'GET https://x/sitemap_index.xml' => $a, 'GET https://x/sitemap.xml' => $a,
+        ];
+        foreach ([404, 410] as $status) {
+            [$ids, $c] = $this->scan($this->ok(), $all(Response::make($status)), false);
+            $this->assertSame(['sitemap_missing'], $ids, (string) $status);
+            $this->assertSame('checked', $c->status());
+        }
+        foreach ([401, 403, 429, 500, 503] as $status) {
+            [$ids, $c] = $this->scan($this->ok(), $all(Response::make($status)), false);
+            $this->assertSame(['sitemap_not_checked'], $ids, (string) $status);
+            $this->assertSame('partial', $c->status());
+        }
+        // Some firewalls send their check page with a 404, so the page wins over the status.
+        foreach ([200, 404] as $status) {
+            $page = Response::make($status, CheckPageTest::IMUNIFY_NEW);
+            $this->assertSame(['sitemap_not_checked'], $this->scan($this->ok(), $all($page), false)[0], (string) $status);
+        }
+    }
+
+    public function test_one_unclear_sitemap_answer_is_enough_for_could_not_check(): void
+    {
+        $r = ['GET https://x/sitemap_index.xml' => Response::make(403)];
+        $this->assertSame(['sitemap_not_checked'], $this->scan($this->ok(), $r, false)[0]);
     }
 }

@@ -22,7 +22,7 @@ final class CatalogTest extends TestCase
         'slow_response', 'very_slow_response', 'html_heavy', 'too_many_requests',
         'images_large', 'no_compression', 'no_cache_headers',
         'noindex', 'robots_blocks_all', 'title_missing', 'meta_description_missing',
-        'h1_missing', 'sitemap_missing', 'viewport_missing', 'broken_links',
+        'h1_missing', 'sitemap_missing', 'sitemap_not_checked', 'viewport_missing', 'broken_links',
         'site_error', 'php_errors_visible', 'mixed_content', 'redirect_chain',
         'plugin_updates_waiting',
         'many_plugin_updates_waiting',
@@ -94,7 +94,7 @@ final class CatalogTest extends TestCase
     public function test_expected_ids_present(): void
     {
         $ids = array_column(Catalog::load(self::PATH)->all(), 'id');
-        $this->assertCount(64, self::EXPECTED);
+        $this->assertCount(65, self::EXPECTED);
         $this->assertEqualsCanonicalizing(self::EXPECTED, $ids);
     }
 
@@ -131,6 +131,7 @@ final class CatalogTest extends TestCase
             'meta_description_missing' => ['seo', 'yellow'],
             'h1_missing' => ['seo', 'yellow'],
             'sitemap_missing' => ['seo', 'yellow'],
+            'sitemap_not_checked' => ['seo', 'yellow'],
             'viewport_missing' => ['seo', 'yellow'],
             'broken_links' => ['seo', 'yellow'],
             'site_error' => ['stability', 'red'],

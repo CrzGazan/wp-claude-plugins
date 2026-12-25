@@ -52,7 +52,7 @@ final class PluginFilesTest extends TestCase
     {
         // The plugin and the scanner are released separately, so their versions may differ.
         $p = $this->json('plugins/wp-site-doctor/.claude-plugin/plugin.json');
-        $this->assertSame('0.2.0', $p['version']);
+        $this->assertSame('0.2.2', $p['version']);
     }
 
     public function test_skill_has_exact_footer(): void

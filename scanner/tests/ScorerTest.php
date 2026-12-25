@@ -65,6 +65,13 @@ final class ScorerTest extends TestCase
         $this->assertSame('At risk', $s->verdictFor(49));
     }
 
+    public function test_a_note_with_zero_points_does_not_lower_the_score(): void
+    {
+        $r = $this->scorer()->score([new Finding('sitemap_not_checked')], self::ALL_CHECKED);
+        $this->assertSame(100, $r['areas']['seo']['score']);
+        $this->assertSame(100, $r['score']);
+    }
+
     public function test_all_not_checked_gives_null_score(): void
     {
         $status = array_fill_keys(array_keys(self::ALL_CHECKED), 'not_checked');

@@ -44,6 +44,15 @@ final class PhpSupport
         return $now < self::endOfDay($security) ? 'security' : 'eol';
     }
 
+    /** The last day with security fixes, like "31 December 2027". Null for a branch we do not know. */
+    public static function securityUntil(string $version): ?string
+    {
+        if (preg_match('/^\s*(\d+\.\d+)/', $version, $m) !== 1 || !isset(self::TABLE[$m[1]])) {
+            return null;
+        }
+        return gmdate('j F Y', (int) strtotime(self::TABLE[$m[1]][1] . ' 00:00:00 UTC'));
+    }
+
     private static function endOfDay(string $date): int
     {
         return (int) strtotime($date . ' 00:00:00 UTC') + 86400;

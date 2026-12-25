@@ -22,8 +22,8 @@ final class InsideChecks
     public function run(InsideReport $r): array
     {
         $f = [];
-        $add = static function (string $id, string $evidence = '') use (&$f): void {
-            $f[] = new Finding($id, mb_substr($evidence, 0, 200));
+        $add = static function (string $id, string $evidence = '', array $meta = []) use (&$f): void {
+            $f[] = new Finding($id, mb_substr($evidence, 0, 200), $meta);
         };
 
         // Updates
@@ -62,7 +62,7 @@ final class InsideChecks
         $phpVersion = is_string($phpVersion) ? $phpVersion : '';
         $support = PhpSupport::status($phpVersion, (int) ($this->now)());
         if ($support === 'security') {
-            $add('php_security_only', $phpVersion);
+            $add('php_security_only', $phpVersion, ['date' => (string) PhpSupport::securityUntil($phpVersion)]);
         } elseif ($support === 'eol') {
             $add('php_end_of_life', $phpVersion);
         }
